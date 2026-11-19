@@ -21,11 +21,13 @@
  */
 
 import SwiftUI
+import SwiftData
 
 struct BusinessCardView: View {
     
     @State var isShowingSelectBookView: Bool = false
-    @State var SelectCount: Int = 0
+    @State var SelectedBookIDs: [UUID] = [] // 選んだ本を格納するリスト
+    @Query private var books: [BookRecord]
     
     var body: some View {
         
@@ -54,47 +56,37 @@ struct BusinessCardView: View {
                     Text("ハッシュタグはシェアの時に選べます")
                     
                     // 10冊中、いくつ選んだか？
-                    Text("10冊中\(String(SelectCount))冊を選択中")
+                    Text("10冊中\(SelectedBookIDs.count)冊を選択中")
+                
+                    #if DEBUG
+                    let _ = print("======10選本棚スタート=====")
+                    #endif
                     
                     // 10選本棚
                     LazyVGrid(columns: [GridItem(), GridItem(), GridItem()]) {
                         ForEach(0 ..< 10) { index in
+                            
+                            //　SelectedBookIDsでindex番目があれば IDを、なければ nilを返す
+                            let bookID = SelectedBookIDs.indices.contains(index) ? SelectedBookIDs[index] : nil
+                            let selectedbook = books.first { $0.id == bookID }
+                            
                             Button {
                                 isShowingSelectBookView = true
-                                SelectCount += 1
+                                
                             } label: {
-                                
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(Color.appBorder)
-                                        .frame(width: 90, height: 120)
-                                        .opacity(0.5)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 6)
-                                                .stroke(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                                                .opacity(0.5)
-                                        )
-                                    VStack {
-                                        Text("+")
-                                            .padding(3)
-                                        Text("\(index+1)")
-                                    }
-                                    .foregroundStyle(Color.textSecondary)
-                                }
-                                
-
+                                ShowSelectedBookView(selectedbook: selectedbook, index_: index)
                             }
+                            .foregroundStyle(Color.textSecondary)
                         }
-                        .sheet(isPresented: $isShowingSelectBookView) {
-                            SelectBookView()
-                                .presentationDetents([.large])
-                            }
+                    }
+                    .sheet(isPresented: $isShowingSelectBookView) {
+                        SelectBookView(SelectedBookIDs: $SelectedBookIDs)
+                            .presentationDetents([.large])
                     }
                     
                     // Xシェアボタン
                     Button {
                         isShowingSelectBookView = true
-                        SelectCount += 1
                     } label: {
                         Text("📚名刺代わりの本を選ぶ")
                             .font(.system(size: 14, weight: .bold))
@@ -103,10 +95,6 @@ struct BusinessCardView: View {
                             .padding(.vertical, 16)
                             .background(Color.accentColor)
                             .cornerRadius(12)
-                    }
-                    .sheet(isPresented: $isShowingSelectBookView) {
-                        SelectBookView()
-                            .presentationDetents([.large])
                     }
                 }
                 .padding(30)
@@ -118,6 +106,38 @@ struct BusinessCardView: View {
         }
         .frame(maxWidth: .infinity,  maxHeight: .infinity)
         .background(Color("AppBackground"))
+    }
+}
+
+private struct ShowSelectedBookView: View {
+    
+    let selectedbook: BookRecord?
+    let index_: Int
+    
+    var body: some View {
+        if let book = selectedbook {
+            // 書影
+            BookCoverView(title: book.title, thumbnailURL: book.thumbnailURL)
+                .frame(width: 100, height: 150)
+        } else {
+            //
+            ZStack {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.appBorder)
+                    .frame(width: 90, height: 120)
+                    .opacity(0.5)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                            .opacity(0.5)
+                    )
+                VStack {
+                    Text("+")
+                        .padding(3)
+                    Text("\(index_ + 1)")
+                }
+            }
+        }
     }
 }
 

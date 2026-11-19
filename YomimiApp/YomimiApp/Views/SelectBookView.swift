@@ -26,8 +26,8 @@ struct SelectBookView: View {
     @Query(filter: #Predicate<BookRecord> { $0.featuredOrder != nil }, sort: \BookRecord.featuredOrder) var orderedbooks: [BookRecord]
     @State var searchBookTitle: String = ""
     @State private var selectedStatus: ReadStatus? = nil // nilの場合は「すべて」となる
-    @State private var SelectedBookIDs: [UUID] = [] // 選んだ本を格納するリスト
     @State private var isOnlySelected: Bool = false
+    @Binding var SelectedBookIDs: [UUID]
     let MaxSelected: Int = 10
     
     // ステータスに応じて表示する本一覧を制限
@@ -202,11 +202,12 @@ struct SelectBookView: View {
 private struct DecidedButton: View {
     
     let SelectedBookIDs: [UUID]
+    @Environment(\.dismiss) var dismiss
     
     var body: some View {
         if SelectedBookIDs != [] {
             Button {
-                
+                dismiss()
             } label: {
                 Text("この\(SelectedBookIDs.count)冊で名詞を作る")
                     .font(.system(size: 14, weight: .bold))
@@ -229,5 +230,5 @@ private struct DecidedButton: View {
 }
 
 #Preview {
-    SelectBookView()
+    SelectBookView(SelectedBookIDs: .constant([]))
 }

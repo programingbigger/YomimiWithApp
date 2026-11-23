@@ -26,9 +26,8 @@ struct SelectBookView: View {
     @Query(filter: #Predicate<BookRecord> { $0.featuredOrder != nil }, sort: \BookRecord.featuredOrder) var orderedbooks: [BookRecord]
     @State var searchBookTitle: String = ""
     @State private var selectedStatus: ReadStatus? = nil // nilの場合は「すべて」となる
-    @State private var isOnlySelected: Bool = false
+    @State private var isOnlySelected: Bool = false // 選択中だけにする
     @Binding var SelectedBookIDs: [UUID]
-    let MaxSelected: Int = 10
     
     // ステータスに応じて表示する本一覧を制限
     private var filteredBooks: [BookRecord] {
@@ -53,7 +52,7 @@ struct SelectBookView: View {
         if let i = SelectedBookIDs.firstIndex(of: book.id) {
             SelectedBookIDs.remove(at: i)
             book.featuredOrder = nil
-        } else if SelectedBookIDs.count < MaxSelected {
+        } else if SelectedBookIDs.count < BusinessCardRule.maxSelected {
             SelectedBookIDs.append(book.id)
             book.featuredOrder = SelectedBookIDs.firstIndex(of: book.id)
         }
@@ -168,7 +167,7 @@ struct SelectBookView: View {
                 VStack {
                     // 選択状況
                     HStack {
-                        Text("10冊中\(SelectedBookIDs.count)を選択中")
+                        Text("\(BusinessCardRule.maxSelected)冊中\(SelectedBookIDs.count)を選択中")
                         Spacer()
                         
                         // カスタムボタンを作成する必要がある
@@ -205,7 +204,7 @@ private struct DecidedButton: View {
     @Environment(\.dismiss) var dismiss
     
     var body: some View {
-        if SelectedBookIDs != [] {
+        if SelectedBookIDs.count == BusinessCardRule.maxSelected {
             Button {
                 dismiss()
             } label: {

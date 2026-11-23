@@ -25,7 +25,8 @@ import SwiftData
 
 struct BusinessCardView: View {
     
-    @State var isShowingSelectBookView: Bool = false
+    @State var isShowingSelectBookView: Bool = false // 本を選択画面遷移フラグ
+    @State var isBusinessCardShareView: Bool = false // Xへシェア画面遷移フラグ
     @State var SelectedBookIDs: [UUID] = [] // 選んだ本を格納するリスト
     @Query private var books: [BookRecord]
     
@@ -57,45 +58,30 @@ struct BusinessCardView: View {
                     
                     // 10冊中、いくつ選んだか？
                     Text("10冊中\(SelectedBookIDs.count)冊を選択中")
-                
-                    #if DEBUG
-                    let _ = print("======10選本棚スタート=====")
-                    #endif
                     
                     // 10選本棚
-                    LazyVGrid(columns: [GridItem(), GridItem(), GridItem()]) {
-                        ForEach(0 ..< 10) { index in
-                            
-                            //　SelectedBookIDsでindex番目があれば IDを、なければ nilを返す
-                            let bookID = SelectedBookIDs.indices.contains(index) ? SelectedBookIDs[index] : nil
-                            let selectedbook = books.first { $0.id == bookID }
-                            
-                            Button {
-                                isShowingSelectBookView = true
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(), GridItem(), GridItem()]) {
+                            ForEach(0 ..< BusinessCardRule.maxSelected) { index in
                                 
-                            } label: {
-                                ShowSelectedBookView(selectedbook: selectedbook, index_: index)
+                                //　SelectedBookIDsでindex番目があれば IDを、なければ nilを返す
+                                let bookID = SelectedBookIDs.indices.contains(index) ? SelectedBookIDs[index] : nil
+                                let selectedbook = books.first { $0.id == bookID }
+                                
+                                Button {
+                                    isShowingSelectBookView = true
+                                    
+                                } label: {
+                                    ShowSelectedBookView(selectedbook: selectedbook, index_: index)
+                                }
+                                .foregroundStyle(Color.textSecondary)
                             }
-                            .foregroundStyle(Color.textSecondary)
                         }
-                    }
-                    .sheet(isPresented: $isShowingSelectBookView) {
-                        SelectBookView(SelectedBookIDs: $SelectedBookIDs)
-                            .presentationDetents([.large])
                     }
                     
                     // Xシェアボタン
-                    Button {
-                        isShowingSelectBookView = true
-                    } label: {
-                        Text("📚名刺代わりの本を選ぶ")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(Color.accentColor)
-                            .cornerRadius(12)
-                    }
+                    shareXButton(selectedBookIDs: SelectedBookIDs, isShowingSelectBookView: $isShowingSelectBookView, isBusinessCardShareView: $isBusinessCardShareView)
+
                 }
                 .padding(30)
             }
@@ -109,6 +95,7 @@ struct BusinessCardView: View {
     }
 }
 
+// 本を選ぶView
 private struct ShowSelectedBookView: View {
     
     let selectedbook: BookRecord?
@@ -136,6 +123,49 @@ private struct ShowSelectedBookView: View {
                         .padding(3)
                     Text("\(index_ + 1)")
                 }
+            }
+        }
+    }
+}
+
+// Xへ共有するボタン
+private struct shareXButton: View {
+    
+    let selectedBookIDs:[UUID]
+    @Binding var isShowingSelectBookView: Bool // 本を選択画面遷移フラグ
+    @Binding var isBusinessCardShareView: Bool // Xへシェア画面遷移フラグ
+    
+    var body: some View {
+        if selectedBookIDs.count == BusinessCardRule.maxSelected {
+            Button {
+                isBusinessCardShareView = true
+            } label: {
+                Text("この本で名刺を作成する")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.accentColor)
+                    .cornerRadius(12)
+            }
+            .sheet(isPresented: isBusinessCardShareView) {
+                BusinessCardShareView()
+            }
+        } else {
+            Button {
+                isShowingSelectBookView = true
+            } label: {
+                Text("名刺代わりの本を選ぶ")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.accentColor)
+                    .cornerRadius(12)
+            }
+            .sheet(isPresented: $isShowingSelectBookView) {
+                SelectBookView(SelectedBookIDs: $SelectedBookIDs)
+                    .presentationDetents([.large])
             }
         }
     }

@@ -42,7 +42,7 @@ struct BusinessCardView: View {
                 
                 //白い背景下地の作成
                 RoundedRectangle(cornerRadius: 20)
-                    .fill(Color.white)
+                    .fill(.appSurface)
                     .shadow(color: .black.opacity(0.08), radius: 8, y:2)
                     .padding(16)
                 
@@ -68,24 +68,35 @@ struct BusinessCardView: View {
                                 let bookID = SelectedBookIDs.indices.contains(index) ? SelectedBookIDs[index] : nil
                                 let selectedbook = books.first { $0.id == bookID }
                                 
-                                Button {
-                                    isShowingSelectBookView = true
-                                    
-                                } label: {
-                                    ShowSelectedBookView(selectedbook: selectedbook, index_: index)
-                                }
-                                .foregroundStyle(Color.textSecondary)
+                                ShowSelectedBookView(selectedbook: selectedbook, index_: index)
+                                    .foregroundStyle(Color.textSecondary)
                             }
                         }
                     }
                     
                     // Xシェアボタン
-                    shareXButton(selectedBookIDs: SelectedBookIDs, isShowingSelectBookView: $isShowingSelectBookView, isBusinessCardShareView: $isBusinessCardShareView)
-
+                    shareXButton(
+                        hasSelection: !SelectedBookIDs.isEmpty
+                        , onSelect: { isShowingSelectBookView = true }
+                        , onShare: { isBusinessCardShareView = true }
+                    )
+                    
+                    // ここに選び直すボタンを作成する
+                    reSelectBookButton(
+                        hasSelection: !SelectedBookIDs.isEmpty
+                        , onSelect: { isShowingSelectBookView = true }
+                    )
                 }
                 .padding(30)
+                .sheet(isPresented: $isShowingSelectBookView) {
+                    SelectBookView(SelectedBookIDs: $SelectedBookIDs)
+                        .presentationDetents([.large])
+                }
+                .navigationDestination(isPresented: $isBusinessCardShareView) {
+                    BusinessCardShareView()
+                }
             }
-            .navigationTitle("🪪名刺代わりの本10選")
+            .navigationTitle("🪪名刺代わりの本\(BusinessCardRule.maxSelected)選")
             .navigationBarTitleDisplayMode(.inline)
             .padding(.bottom, 20) // タブのための余白
             
@@ -107,7 +118,7 @@ private struct ShowSelectedBookView: View {
             BookCoverView(title: book.title, thumbnailURL: book.thumbnailURL)
                 .frame(width: 100, height: 150)
         } else {
-            //
+            // 本を選ぶ枠
             ZStack {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(Color.appBorder)
@@ -131,41 +142,49 @@ private struct ShowSelectedBookView: View {
 // Xへ共有するボタン
 private struct shareXButton: View {
     
-    let selectedBookIDs:[UUID]
-    @Binding var isShowingSelectBookView: Bool // 本を選択画面遷移フラグ
-    @Binding var isBusinessCardShareView: Bool // Xへシェア画面遷移フラグ
+    let hasSelection: Bool
+    let onSelect: () -> Void // 選ぶが押された
+    let onShare: () -> Void // 「名刺を作成する」が押された
     
     var body: some View {
-        if selectedBookIDs.count == BusinessCardRule.maxSelected {
+        Button {
+            hasSelection ? onShare() : onSelect()
+        } label: {
+            Text(hasSelection ? "この本で名刺を作成する" : "名刺の本を選ぶ")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(Color.accentColor)
+                .cornerRadius(12)
+        }
+    }
+}
+
+//　本を選び直すボタン
+private struct reSelectBookButton: View {
+    
+    let hasSelection: Bool
+    let onSelect: () -> Void // 選ぶが押された
+    
+    
+    var body: some View {
+        if hasSelection {
             Button {
-                isBusinessCardShareView = true
+                onSelect()
             } label: {
-                Text("この本で名刺を作成する")
+                // 選び直すボタンの見た目
+                Text("選び直す")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.accentColor)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
-                    .background(Color.accentColor)
-                    .cornerRadius(12)
-            }
-            .sheet(isPresented: isBusinessCardShareView) {
-                BusinessCardShareView()
-            }
-        } else {
-            Button {
-                isShowingSelectBookView = true
-            } label: {
-                Text("名刺代わりの本を選ぶ")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Color.accentColor)
-                    .cornerRadius(12)
-            }
-            .sheet(isPresented: $isShowingSelectBookView) {
-                SelectBookView(SelectedBookIDs: $SelectedBookIDs)
-                    .presentationDetents([.large])
+                    .background(Color.accentLight)                 // 文字の「後ろ」に塗る
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(                                       // 枠線は「前」でOK（線だけ）
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.accentMid, lineWidth: 1.5)
+                    )
             }
         }
     }

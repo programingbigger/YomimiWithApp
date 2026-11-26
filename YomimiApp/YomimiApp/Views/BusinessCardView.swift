@@ -93,7 +93,7 @@ struct BusinessCardView: View {
                         .presentationDetents([.large])
                 }
                 .navigationDestination(isPresented: $isBusinessCardShareView) {
-                    BusinessCardShareView()
+                    BusinessCardShareView(SelectedBookIDs: SelectedBookIDs)
                 }
             }
             .navigationTitle("🪪名刺代わりの本\(BusinessCardRule.maxSelected)選")

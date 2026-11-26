@@ -11,6 +11,7 @@ import SwiftData
 struct BusinessCardShareView: View {
     
     let SelectedBookIDs: [UUID]
+    var businessCardManager = BusinessCardManager()
     @Query private var books: [BookRecord]
     private var selectedBooks: [BookRecord] {
         SelectedBookIDs.compactMap { id in books.first { $0.id == id}  }
@@ -32,8 +33,20 @@ struct BusinessCardShareView: View {
                     .frame(height: 200)
                     .shadow(color: .black.opacity(0.08), radius: 8, y:2)
                     .padding(16)
+                
+                let urls: [String?] = selectedBooks.map{ $0.thumbnailURL }
+                let titles: [String] = selectedBooks.map{ $0.title }
+                
+                if let image = businessCardManager.getUIImage(imageURLs: urls, titles: titles) {
+                    
+                    // 書影の描画
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
 
-                BusinessCardImageView()
+                } else {
+                    Text("画像変換に失敗・・・")
+                }
             }
             
             // タグ付け

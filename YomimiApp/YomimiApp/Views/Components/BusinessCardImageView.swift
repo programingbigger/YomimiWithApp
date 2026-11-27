@@ -9,7 +9,7 @@ import SwiftUI
 
 struct BusinessCardImageView: View {
     
-    let imageURLs: [String?]
+    let covers: [UIImage?]
     let titlelist: [String]
     
     var body: some View {
@@ -22,36 +22,60 @@ struct BusinessCardImageView: View {
         
         VStack {
             
-            
             Grid {
                 ForEach(0..<2) { row in
                     GridRow {
                         ForEach(0..<5) { col in
-                            if row == 0 {
-                                #if DEBUG
-                                let _ = print("⭐️⭐️⭐️【BusinessCard ==ImageView== 】imageURLがあるか？の確認\(imageURLs[col])")
-                                #endif
-                                BookCoverView(title: titlelist[col], thumbnailURL: imageURLs[col])
-                            } else {
-                                BookCoverView(title: titlelist[4+col+1], thumbnailURL: imageURLs[4+col+1])
-                            }
-                                                        
+                            let index = row*5+col
+                            BusinessCardCover(uiImage: covers[index], title: titlelist[index])
                         }
                     }
                 }
             }
-            
-            
         }
     }
 }
 
-//private struct BusinessCardImage:View {
-//    var body: some View {
-//        /*@START_MENU_TOKEN@*//*@PLACEHOLDER=Hello, world!@*/Text("Hello, world!")/*@END_MENU_TOKEN@*/
-//    }
-//}
+// 名刺代わりの一冊における、1冊分の書影を表示する。もし画像がない場合は、CoverPlaceholderを使用
+private struct BusinessCardCover:View {
+    
+    let uiImage: UIImage?
+    let title: String
+    
+    var body: some View {
+        if let uii = uiImage {
+            Image(uiImage: uii)
+                .resizable()
+                .scaledToFit()
+                .aspectRatio(2/3, contentMode: .fit)
+                .clipped()
+        } else {
+            CoverPlaceholder(title: title)
+                .aspectRatio(2/3, contentMode: .fit)
+        }
+        
+    }
+}
+
+// URLが取得できなかった時ようの表紙View
+private struct CoverPlaceholder:View {
+    
+    let title: String
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(Color(.appSurface))
+            RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3))
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(4)
+                .padding(8)
+            }
+        }
+}
+
 
 #Preview {
-    BusinessCardImageView(imageURLs: [], titlelist: [])
+    BusinessCardImageView(covers: [], titlelist: [])
 }

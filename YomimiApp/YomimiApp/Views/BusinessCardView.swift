@@ -50,11 +50,9 @@ struct BusinessCardView: View {
                 VStack {
                     
                     // 見出し
-                    Text("名刺代わりの本 / 小説を選ぼう")
+                    Text("名刺代わりの本 / 小説を10冊選ぼう")
                         .font(.title2)
                         .foregroundStyle(.textPrimary)
-                    Text("小説だけを選んでもOK。")
-                    Text("ハッシュタグはシェアの時に選べます")
                     
                     // 10冊中、いくつ選んだか？
                     Text("10冊中\(SelectedBookIDs.count)冊を選択中")
@@ -74,9 +72,9 @@ struct BusinessCardView: View {
                         }
                     }
                     
-                    // Xシェアボタン
+                    // Xシェアボタン（10冊のときのみ、シェアボタンが出てくる）
                     shareXButton(
-                        hasSelection: !SelectedBookIDs.isEmpty
+                        hasSelection: SelectedBookIDs.count == BusinessCardRule.maxSelected
                         , onSelect: { isShowingSelectBookView = true }
                         , onShare: { isBusinessCardShareView = true }
                     )

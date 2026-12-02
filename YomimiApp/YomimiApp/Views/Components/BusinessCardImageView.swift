@@ -16,8 +16,6 @@ struct BusinessCardImageView: View {
         
         #if DEBUG
         let _ = print("【BusinessCard ==ImageView== 】確認\(titlelist)")
-//        let _ = print("【BusinessCard ==ImageView== 】確認\(imageURLs.count)")
-//        let _ = print("【BusinessCard ==ImageView== 】確認\(imageURLs.map{$0})")
         #endif
         
         VStack {

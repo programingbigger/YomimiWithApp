@@ -27,7 +27,14 @@ struct SelectBookView: View {
     @State var searchBookTitle: String = ""
     @State private var selectedStatus: ReadStatus? = nil // nilの場合は「すべて」となる
     @State private var isOnlySelected: Bool = false // 選択中だけにする
-    @Binding var SelectedBookIDs: [UUID]
+    @Binding var SelectedBookIDs: [UUID] // 本物データ
+    @State private var draftSelectedBookIDs: [UUID] = [] // コピーデータ
+    @State private var isShowAlert: Bool = false
+    
+    // 名刺作成画面との差分を検知
+    private var hasChanges: Bool {
+        draftSelectedBookIDs != SelectedBookIDs
+    }
     
     // ステータスに応じて表示する本一覧を制限
     private var filteredBooks: [BookRecord] {
@@ -49,12 +56,10 @@ struct SelectBookView: View {
     
     // 本の選択に応じた関数
     private func toggleSelection(book: BookRecord) {
-        if let i = SelectedBookIDs.firstIndex(of: book.id) {
-            SelectedBookIDs.remove(at: i)
-            book.featuredOrder = nil
-        } else if SelectedBookIDs.count < BusinessCardRule.maxSelected {
-            SelectedBookIDs.append(book.id)
-            book.featuredOrder = SelectedBookIDs.firstIndex(of: book.id)
+        if let i = draftSelectedBookIDs.firstIndex(of: book.id) {
+            draftSelectedBookIDs.remove(at: i)
+        } else if draftSelectedBookIDs.count < BusinessCardRule.maxSelected {
+            draftSelectedBookIDs.append(book.id)
         }
     }
     
@@ -125,13 +130,13 @@ struct SelectBookView: View {
                                             
                                             // 名刺を表示するための本が選ばれたときの描画
                                             .overlay { // 枠
-                                                if SelectedBookIDs.contains(book.id)  {
+                                                if draftSelectedBookIDs.contains(book.id)  {
                                                     RoundedRectangle(cornerRadius: 6)
                                                         .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 6))
                                                 }
                                             }
                                             .overlay(alignment: .topTrailing) { // 右上の丸。位置は右上
-                                                if let index = SelectedBookIDs.firstIndex(of: book.id) {
+                                                if let index = draftSelectedBookIDs.firstIndex(of: book.id) {
                                                     Text("\(index + 1)")
                                                         .font(.system(size: 13, weight: .bold))
                                                         .foregroundStyle(.white)
@@ -167,7 +172,7 @@ struct SelectBookView: View {
                 VStack {
                     // 選択状況
                     HStack {
-                        Text("\(BusinessCardRule.maxSelected)冊中\(SelectedBookIDs.count)を選択中")
+                        Text("\(BusinessCardRule.maxSelected)冊中\(draftSelectedBookIDs.count)を選択中")
                         Spacer()
                         
                         // カスタムボタンを作成する必要がある
@@ -178,7 +183,14 @@ struct SelectBookView: View {
                         }
                     }
                     // 本を自己紹介画面へ反映ボタン（カスタムボタンを作成する必要がある）
-                    DecidedButton(SelectedBookIDs: SelectedBookIDs)
+                    // draftSelectedBookIDs.count == BusinessCardRule.maxSelected > ボタンを押下される > onDecidedが発動して、画面がdismissで遷移かつSelectedBookIDsが反映される
+                    DecidedButton(
+                        hasComplete: draftSelectedBookIDs.count == BusinessCardRule.maxSelected
+                        , onDecided: {
+                            SelectedBookIDs = draftSelectedBookIDs
+                            dismiss()
+                        }
+                    )
                 }
             }
             .padding(20)
@@ -188,27 +200,42 @@ struct SelectBookView: View {
             .navigationBarBackButtonHidden(true) // 「<」 マークの削除
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("キャンセル") {
-                        dismiss()
+                    Button("< 戻る") {
+                        if hasChanges {
+                            isShowAlert = true
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
             }
         }
+        // ドラフト版に本番内容のをコピーする
+        .onAppear {
+            draftSelectedBookIDs = SelectedBookIDs
+        }
+        // 戻るボタンを押下したときに出るアラート
+        .alert("選択を破棄しますか？", isPresented:  $isShowAlert) {
+            Button("選び続ける", role: .cancel) {}
+            Button("破棄する", role: .destructive) { dismiss() }
+        }
+        .interactiveDismissDisabled(hasChanges)
     }
 }
 
 // 名刺n冊 決定ボタン
 private struct DecidedButton: View {
     
-    let SelectedBookIDs: [UUID]
-    @Environment(\.dismiss) var dismiss
+    let hasComplete: Bool
+    let onDecided: () -> Void
     
     var body: some View {
-        if SelectedBookIDs.count == BusinessCardRule.maxSelected {
+        
+        if hasComplete {
             Button {
-                dismiss()
+                onDecided()
             } label: {
-                Text("この\(SelectedBookIDs.count)冊で名詞を作る")
+                Text("これで名刺を作る")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)

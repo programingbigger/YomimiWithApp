@@ -142,7 +142,7 @@ private struct shareXButton: View {
     
     let hasSelection: Bool
     let onSelect: () -> Void // 選ぶが押された
-    let onShare: () -> Void // 「名刺を作成する」が押された
+    let onShare: () -> Void //「名刺を作成する」が押された
     
     var body: some View {
         Button {

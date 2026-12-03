@@ -13,11 +13,15 @@ struct BusinessCardShareView: View {
     let SelectedBookIDs: [UUID]
     var businessCardManager = BusinessCardManager()
     let hashTags:[String] = ["#名刺代わりの10冊", "#名刺代わりの小説10冊", "#本好きな人と繋がりたい", "#読書好きと繋がりたい", "#読書垢", "#読書垢と繋がりたい", "#読了"] // 一旦ハードコーディング。ここでしか使わないから
+    let defaultHashTag: String = "#Yomimi"
     @State private var shareHashTagList:[String] = []
     @Query private var books: [BookRecord]
     @State private var cover: UIImage?
     private var selectedBooks: [BookRecord] {
         SelectedBookIDs.compactMap { id in books.first { $0.id == id}  }
+    }
+    private var sendHashTags: String {
+        shareHashTagList.joined(separator: " ") + " " + defaultHashTag
     }
     
     var body: some View {
@@ -57,12 +61,13 @@ struct BusinessCardShareView: View {
                             Text("ハッシュタグ（いくつでも）")
                             
                             // ハッシュタグボタン
-                            ForEach(hashTags, id: \.self) { tags in
-                                hachTagRegistedButton(
-                                    tags: tags
-                                    , hasTags: shareHashTagList.contains(tags)
-                                    , appendHashTags: { shareHashTagList.append(tags) }
-                                    , removeHashTags: { shareHashTagList.removeAll{$0 == tags} }
+                            ForEach(hashTags, id: \.self) { tag in
+                                HashTagRegistedButton(
+                                    tag: tag
+                                    , hasHashTag: shareHashTagList.contains(tag)
+                                    , onSelectedTags: {
+                                        shareHashTagList.contains(tag) ? shareHashTagList.removeAll { $0 == tag } : shareHashTagList.append(tag)
+                                    }
                                 )
                             }
                         }
@@ -84,7 +89,7 @@ struct BusinessCardShareView: View {
                         let shareImage = Image(uiImage: cover)
                         ShareLink(
                             item: shareImage
-                            , message: Text("名刺代わりの10冊")
+                            , message: Text(sendHashTags)
                             , preview: SharePreview("名刺代わりの10冊", image: shareImage)
                         ) {
                             shareButtonLabel // シェアボタンの見た目
@@ -120,32 +125,26 @@ struct BusinessCardShareView: View {
             .cornerRadius(12)
             .padding(.horizontal, 18)
     }
-    
 }
 
 // 登録するハッシュタグ一覧
-private struct hachTagRegistedButton: View {
+private struct HashTagRegistedButton: View {
     
-    let tags: String
-    let hasTags: Bool
-    let appendHashTags:() -> Void
-    let removeHashTags:() -> Void
+    let tag: String
+    let hasHashTag: Bool
+    let onSelectedTags: () -> Void
     
     var body: some View {
         Button() {
-            hasTags ? removeHashTags() : appendHashTags()
+            onSelectedTags()
         } label: {
-            Text(tags)
-//                .font(.system(size: 14, weight: .bold))
+            Text(tag)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .background(hasTags ? Color.accentColor : Color.tabInactive)
+                .background(hasHashTag ? Color.accentColor : Color.tabInactive)
                 .cornerRadius(12)
         }
-        
     }
-
-
 }
 
 #Preview {

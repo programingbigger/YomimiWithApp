@@ -19,7 +19,6 @@ struct BusinessCardImageView: View {
         #endif
         
         VStack {
-            
             Grid {
                 ForEach(0..<2) { row in
                     GridRow {

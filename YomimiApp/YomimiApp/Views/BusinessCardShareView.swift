@@ -12,6 +12,8 @@ struct BusinessCardShareView: View {
     
     let SelectedBookIDs: [UUID]
     var businessCardManager = BusinessCardManager()
+    let hashTags:[String] = ["#名刺代わりの10冊", "#名刺代わりの小説10冊", "#本好きな人と繋がりたい", "#読書好きと繋がりたい", "#読書垢", "#読書垢と繋がりたい", "#読了"] // 一旦ハードコーディング。ここでしか使わないから
+    @State private var shareHashTagList:[String] = []
     @Query private var books: [BookRecord]
     @State private var cover: UIImage?
     private var selectedBooks: [BookRecord] {
@@ -20,66 +22,80 @@ struct BusinessCardShareView: View {
     
     var body: some View {
         
-        #if DEBUG
-        let _ = print("【BusinessCardShareView】確認\(selectedBooks.count)")
-        let _ = print("【BusinessCardShareView】確認\(selectedBooks.map{ $0.thumbnailURL })") // [OptionalのURL文字列] が返ってっくる
-        #endif
-        
         NavigationStack {
-            VStack {
-                
-                // 名刺代わりの10冊
-                if let cover {
-                    Image(uiImage: cover)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(12)
-                        .frame(height: 200)
-                        .background(RoundedRectangle(cornerRadius: 20).fill(.appSurface))
-                        .padding(16)
-                } else {
-                    Text("名刺を作っています・・・")
-                }
-                
-                // タグ付け
-                ZStack {
+            
+            ScrollView {
+                VStack {
                     
-                    // 下地
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(.appSurface)
-                        .frame(height: 200)
-                        .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                        .padding(16)
-                    
-                    // タグ一覧
-                    VStack(alignment: .leading) {
-                        
-                        // タグ付け部分のタイトル
-                        Text("ハッシュタグ（いくつでも）")
-                        
-                        Capsule().frame(width:150, height:30)
-                        Capsule().frame(width:150, height:30)
-                        Capsule().frame(width:150, height:30)
-                        Capsule().frame(width:150, height:30)
+                    // 名刺代わりの10冊
+                    if let cover {
+                        Image(uiImage: cover)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(12)
+                            .frame(height: 200)
+                            .background(RoundedRectangle(cornerRadius: 20).fill(.appSurface))
+                            .padding(16)
+                    } else {
+                        Text("名刺を作っています・・・")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 32)
-                }
-                
-                // シェアボタン
-                Button {
                     
-                } label: {
-                    Text("シェアする")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color(.black))
-                        .cornerRadius(12)
-                        .padding(.horizontal, 18)
+                    // タグ付け
+                    ZStack {
+                        
+                        // 下地
+                        RoundedRectangle(cornerRadius: 20)
+                            .fill(.appSurface)
+                            .frame(height: 300)
+                            .shadow(color: .black.opacity(0.08), radius: 8, y:2)
+                            .padding(16)
+                        
+                        // タグ一覧
+                        VStack(alignment: .leading) {
+                            
+                            // タグ付け部分のタイトル
+                            Text("ハッシュタグ（いくつでも）")
+                            
+                            // ハッシュタグボタン
+                            ForEach(hashTags, id: \.self) { tags in
+                                hachTagRegistedButton(
+                                    tags: tags
+                                    , hasTags: shareHashTagList.contains(tags)
+                                    , appendHashTags: { shareHashTagList.append(tags) }
+                                    , removeHashTags: { shareHashTagList.removeAll{$0 == tags} }
+                                )
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 32)
+                        
+                        #if DEBUG
+                        let _ = print("【BusinessCardShareView】リスト数：\(shareHashTagList.count)")
+                        let _ = shareHashTagList.forEach {
+                            print("【BusinessCardShareView】登録された内容: \($0)")
+                        }
+                        #endif
+                        
+                    }
+                    .padding(.vertical, 16)
+                    
+                    // シェアボタン
+                    if let cover {
+                        let shareImage = Image(uiImage: cover)
+                        ShareLink(
+                            item: shareImage
+                            , message: Text("名刺代わりの10冊")
+                            , preview: SharePreview("名刺代わりの10冊", image: shareImage)
+                        ) {
+                            shareButtonLabel // シェアボタンの見た目
+                        }
+                    } else {
+                        shareButtonLabel
+                            .opacity(0.4)
+                    }
                 }
             }
+            .padding(.bottom, 20) // 本タブのための余白
             .frame(maxWidth: .infinity,  maxHeight: .infinity)
             .background(Color("AppBackground"))
             // 非同期処理で名刺画像を取得
@@ -92,6 +108,44 @@ struct BusinessCardShareView: View {
         .navigationTitle("シェア")
         .navigationBarTitleDisplayMode(.inline)
     }
+    
+    // シェアボタンの見た目
+    private var shareButtonLabel: some View {
+        Text("シェアする")
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(Color(.black))
+            .cornerRadius(12)
+            .padding(.horizontal, 18)
+    }
+    
+}
+
+// 登録するハッシュタグ一覧
+private struct hachTagRegistedButton: View {
+    
+    let tags: String
+    let hasTags: Bool
+    let appendHashTags:() -> Void
+    let removeHashTags:() -> Void
+    
+    var body: some View {
+        Button() {
+            hasTags ? removeHashTags() : appendHashTags()
+        } label: {
+            Text(tags)
+//                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .background(hasTags ? Color.accentColor : Color.tabInactive)
+                .cornerRadius(12)
+        }
+        
+    }
+
+
 }
 
 #Preview {

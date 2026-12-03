@@ -176,7 +176,6 @@ struct BookRegistrationView: View {
                     .padding(16)
                     
                     // 読書ステータス
-                    
                     VStack {
                         HStack {
                             Text("📖 読書ステータス")
@@ -203,7 +202,7 @@ struct BookRegistrationView: View {
                     }
                     .padding(16)
                     
-                    // 本の情報 手動登録ボタン
+                    // 本の情報 登録ボタン
                     Button {
                         let book = BookRecord(
                             isbn: mode.summary?.isbn,

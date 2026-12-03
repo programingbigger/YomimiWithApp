@@ -68,11 +68,14 @@ final class BookRegistrationManager {
         context.insert(book)
         do {
             try context.save()
+            #if DEBUG
+            print("【BookRegistrationManager】登録時のIDを確認　ID：\(book.id), タイトル：\(book.title)")
+            #endif
+            
             return true
         } catch {
             errorMessage = "登録に失敗しました"
             return false
         }
     }
-
 }

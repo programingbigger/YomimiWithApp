@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ① トラッキング（ほかの会社のデータと結びつけて広告などに使う）をするか：しない -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+
+	<!-- ② トラッキングに使う通信先：なし -->
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+
+	<!-- ③ アプリが集めて外へ送るユーザーのデータ：なし（ローカル保存のみ） -->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+
+	<!-- ④ 「理由が必要な API」をどの種類で、なぜ使うか -->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<!-- 種類：UserDefaults（@AppStorage("isDarkMode") が使っている） -->
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<!-- 理由：CA92.1 ＝ このアプリだけが読み書きする情報を扱う -->
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

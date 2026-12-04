@@ -4,7 +4,9 @@
 <dict>
 	<key>AppToken</key>
 	<string>$(APP_TOKEN)</string>
-    <key>UIUserInterfaceStyle</key>
-    <string>Automatic</string>
+	<key>UIUserInterfaceStyle</key>
+	<string>Automatic</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
 </dict>
 </plist>

@@ -111,7 +111,7 @@ struct BookDetailView: View {
 //    @State private var draftPageCount: String // 保存時にIntに変換する
     
     @Environment(\.modelContext) private var modelContext // 保存の窓口
-    @Environment(\.dismiss) private var dismiss // 画面を閉じる操作
+    @Environment(\.dismiss) private var dismiss
     @State private var showDiscardAlet = false // アラートポップアップ判定
     @State private var showSaveError = false // 保存に失敗したとき判定
     
@@ -196,15 +196,17 @@ struct BookDetailView: View {
         .background(Color(.appBackground))
         .navigationTitle("本詳細")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true) // <マークの削除
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("< 戻る") {
+                Button() {
                     if hasChanges {
                         showDiscardAlet = true
                     } else {
                         dismiss()
                     }
+                } label: {
+                    Image(systemName: "chevron.backward")
                 }
             }
             ToolbarItem(placement: .confirmationAction) {

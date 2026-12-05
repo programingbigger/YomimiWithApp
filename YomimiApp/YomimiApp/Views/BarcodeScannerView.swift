@@ -59,7 +59,7 @@ struct BarcodeScannerView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Label("× 閉じる", image: "xmark")
+                        Image(systemName: "xmark")
                     }
                 }
             }

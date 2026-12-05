@@ -25,90 +25,87 @@ struct BusinessCardShareView: View {
     }
     
     var body: some View {
-        
-        NavigationStack {
             
-            ScrollView {
-                VStack {
+        ScrollView {
+            VStack {
+                
+                // 名刺代わりの10冊
+                if let cover {
+                    Image(uiImage: cover)
+                        .resizable()
+                        .scaledToFit()
+                        .padding(12)
+                        .frame(height: 200)
+                        .background(RoundedRectangle(cornerRadius: 20).fill(.appSurface))
+                        .padding(16)
+                } else {
+                    Text("名刺を作っています・・・")
+                }
+                
+                // タグ付け
+                ZStack {
                     
-                    // 名刺代わりの10冊
-                    if let cover {
-                        Image(uiImage: cover)
-                            .resizable()
-                            .scaledToFit()
-                            .padding(12)
-                            .frame(height: 200)
-                            .background(RoundedRectangle(cornerRadius: 20).fill(.appSurface))
-                            .padding(16)
-                    } else {
-                        Text("名刺を作っています・・・")
-                    }
+                    // 下地
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.appSurface)
+                        .frame(height: 300)
+                        .shadow(color: .black.opacity(0.08), radius: 8, y:2)
+                        .padding(16)
                     
-                    // タグ付け
-                    ZStack {
+                    // タグ一覧
+                    VStack(alignment: .leading) {
                         
-                        // 下地
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(.appSurface)
-                            .frame(height: 300)
-                            .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                            .padding(16)
+                        // タグ付け部分のタイトル
+                        Text("ハッシュタグ（いくつでも）")
                         
-                        // タグ一覧
-                        VStack(alignment: .leading) {
-                            
-                            // タグ付け部分のタイトル
-                            Text("ハッシュタグ（いくつでも）")
-                            
-                            // ハッシュタグボタン
-                            ForEach(hashTags, id: \.self) { tag in
-                                HashTagRegistedButton(
-                                    tag: tag
-                                    , hasHashTag: shareHashTagList.contains(tag)
-                                    , onSelectedTags: {
-                                        shareHashTagList.contains(tag) ? shareHashTagList.removeAll { $0 == tag } : shareHashTagList.append(tag)
-                                    }
-                                )
-                            }
+                        // ハッシュタグボタン
+                        ForEach(hashTags, id: \.self) { tag in
+                            HashTagRegistedButton(
+                                tag: tag
+                                , hasHashTag: shareHashTagList.contains(tag)
+                                , onSelectedTags: {
+                                    shareHashTagList.contains(tag) ? shareHashTagList.removeAll { $0 == tag } : shareHashTagList.append(tag)
+                                }
+                            )
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 32)
-                        
-                        #if DEBUG
-                        let _ = print("【BusinessCardShareView】リスト数：\(shareHashTagList.count)")
-                        let _ = shareHashTagList.forEach {
-                            print("【BusinessCardShareView】登録された内容: \($0)")
-                        }
-                        #endif
-                        
                     }
-                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 32)
                     
-                    // シェアボタン
-                    if let cover {
-                        let shareImage = Image(uiImage: cover)
-                        ShareLink(
-                            item: shareImage
-                            , message: Text(sendHashTags)
-                            , preview: SharePreview("名刺代わりの10冊", image: shareImage)
-                        ) {
-                            shareButtonLabel // シェアボタンの見た目
-                        }
-                    } else {
-                        shareButtonLabel
-                            .opacity(0.4)
+                    #if DEBUG
+                    let _ = print("【BusinessCardShareView】リスト数：\(shareHashTagList.count)")
+                    let _ = shareHashTagList.forEach {
+                        print("【BusinessCardShareView】登録された内容: \($0)")
                     }
+                    #endif
+                    
+                }
+                .padding(.vertical, 16)
+                
+                // シェアボタン
+                if let cover {
+                    let shareImage = Image(uiImage: cover)
+                    ShareLink(
+                        item: shareImage
+                        , message: Text(sendHashTags)
+                        , preview: SharePreview("名刺代わりの10冊", image: shareImage)
+                    ) {
+                        shareButtonLabel // シェアボタンの見た目
+                    }
+                } else {
+                    shareButtonLabel
+                        .opacity(0.4)
                 }
             }
-            .padding(.bottom, 20) // 本タブのための余白
-            .frame(maxWidth: .infinity,  maxHeight: .infinity)
-            .background(Color("AppBackground"))
-            // 非同期処理で名刺画像を取得
-            .task {
-                let urllist: [String?] = selectedBooks.map{ $0.thumbnailURL }
-                let titlelist: [String] = selectedBooks.map{ $0.title }
-                cover = await businessCardManager.makeCardImage(imageURLlist: urllist, titlelist: titlelist)
-            }
+        }
+        .padding(.bottom, 20) // 本タブのための余白
+        .frame(maxWidth: .infinity,  maxHeight: .infinity)
+        .background(Color("AppBackground"))
+        // 非同期処理で名刺画像を取得
+        .task {
+            let urllist: [String?] = selectedBooks.map{ $0.thumbnailURL }
+            let titlelist: [String] = selectedBooks.map{ $0.title }
+            cover = await businessCardManager.makeCardImage(imageURLlist: urllist, titlelist: titlelist)
         }
         .navigationTitle("シェア")
         .navigationBarTitleDisplayMode(.inline)
@@ -148,7 +145,9 @@ private struct HashTagRegistedButton: View {
 }
 
 #Preview {
-    BusinessCardShareView(SelectedBookIDs:[])
+    NavigationStack {
+        BusinessCardShareView(SelectedBookIDs:[])
+    }
 }
 
 // 予備（名刺代わりの10冊 + アンダーライン）

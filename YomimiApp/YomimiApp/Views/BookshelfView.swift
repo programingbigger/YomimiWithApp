@@ -28,6 +28,7 @@ struct BookshelfView: View {
     
     @State var searchBookTitle: String = ""
     @State private var selectedStatus: ReadStatus? = nil // nilの場合は「すべて」となる
+    @State var isShowingSettingView: Bool = false
     @Query(sort: \BookRecord.createdAt, order: .reverse) private var books: [BookRecord]
     
     // 本に対するステータスで絞った場合と「すべて」の場合の分岐
@@ -127,7 +128,20 @@ struct BookshelfView: View {
             }
             .navigationTitle("📚本棚")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button() {
+                        isShowingSettingView = true
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                    }
+
+                }
+            }
             .background(Color("AppBackground"))
+            .fullScreenCover(isPresented: $isShowingSettingView) {
+                SettingsView()
+            }
         }
     }
 }

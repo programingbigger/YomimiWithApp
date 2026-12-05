@@ -20,6 +20,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @AppStorage("isDarkMode") private var isDarkMode = false
     
     var body: some View {
@@ -33,72 +34,6 @@ struct SettingsView: View {
             
             ScrollView {
                 VStack {
-                    
-                    // プロフィール トップ
-                    ZStack {
-                        // 背景下地
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.white)
-                            .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                            .frame(height: 200)
-                        
-                        VStack {
-                            // トプ画像
-                            Circle()
-                                .frame(width: 50 , height: 50)
-                            
-                            // ユーザー名
-                            Text("氏名")
-                            
-                            // 各種本の読了・読中など
-                            HStack {
-                                // 登録冊数
-                                VStack {
-                                    Text("12")
-                                    Text("登録冊数")
-                                }
-                                
-                                // 読了数
-                                VStack {
-                                    Text("4")
-                                    Text("読了数")
-                                }
-                                
-                                // 読中数
-                                VStack {
-                                    Text("3")
-                                    Text("読中")
-                                }
-                                
-                                // 積読数
-                                VStack {
-                                    Text("5")
-                                    Text("積読数")
-                                }
-                            }
-                        }
-                    }.padding(16)
-                    
-                    
-                    // プロフィール設定
-                    VStack {
-                        HStack {
-                            Text("プロフィール")
-                            Spacer()
-                        }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                                .frame(height: 150)
-                            VStack {
-                                Text("名前を変更")
-                                Text("アイコンを変更")
-                            }
-                        }
-
-                    }.padding(16)
-                    
                     
                     // アプリ設定
                     VStack {
@@ -140,6 +75,16 @@ struct SettingsView: View {
             }
             .navigationTitle("⚙️設定")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button() {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                    }
+                }
+            }
             
         }
         .frame(maxWidth: .infinity,  maxHeight: .infinity)

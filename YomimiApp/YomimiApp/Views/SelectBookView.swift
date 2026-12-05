@@ -200,12 +200,14 @@ struct SelectBookView: View {
             .navigationBarBackButtonHidden(true) // 「<」 マークの削除
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("< 戻る") {
+                    Button() {
                         if hasChanges {
                             isShowAlert = true
                         } else {
                             dismiss()
                         }
+                    } label: {
+                        Image(systemName: "xmark")
                     }
                 }
             }

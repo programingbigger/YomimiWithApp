@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yomimi 起動アニメーション試作（パラパラ漫画）</title>
+<style>
+  :root{
+    --page:#ECE6DE;
+    --ink:#1C1917; --sub:#78716C;
+    --accent:#8B5E3C; --mid:#C4956A; --light:#F0E6DA;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    line-height:1.6}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 48px;display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+
+  /* ---------- 左：スマホ ---------- */
+  .left{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .phase{display:flex;gap:6px;font-size:12px}
+  .phase span{padding:4px 10px;border-radius:999px;background:#fff;color:var(--sub);border:1px solid #DDD3C7;transition:.2s}
+  .phase span.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .phone{
+    --bg:#F7F4EF; --surface:#FFFFFF; --text:#1C1917; --text2:#78716C; --acc:#8B5E3C; --accmid:#C4956A; --border:#E5DDD3;
+    width:300px;height:620px;border-radius:44px;background:var(--bg);position:relative;overflow:hidden;
+    border:10px solid #1f1d1b;box-shadow:0 20px 50px rgba(60,40,20,.25);color:var(--text);transition:background .3s}
+  .phone.dark{--bg:#1A1714;--surface:#252119;--text:#F0EBE4;--text2:#A89E96;--acc:#C4956A;--accmid:#D4A97A;--border:#3A342D}
+  .statusbar{position:absolute;top:0;left:0;right:0;height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600;z-index:5}
+  .screen{position:absolute;inset:0;transition:opacity .45s}
+  .screen.hide{opacity:0;pointer-events:none}
+
+  /* スプラッシュ */
+  .stage{position:absolute;left:50%;top:150px;width:220px;height:220px;transform:translateX(-50%)}
+  .layer{position:absolute;inset:0;opacity:0}
+  .layer.on{opacity:1}
+  .phone.fade .layer{transition:opacity .25s}
+  .layer svg{width:100%;height:100%;display:block}
+  .bake{display:none}
+  .phone.baked .bake{display:block}
+  .phone.reveal .stage{outline:2px dashed #E0607E;outline-offset:0;
+    background:repeating-conic-gradient(#d9d9d9 0 25%,#f4f4f4 0 50%) 0 0/16px 16px}
+  .appname{position:absolute;top:385px;left:0;right:0;text-align:center;font-size:22px;letter-spacing:.2em;font-weight:600;color:var(--acc)}
+  .loading{position:absolute;left:40px;right:40px;top:470px;text-align:center;transition:opacity .4s}
+  .loading.hide{opacity:0}
+  .bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accmid);border-radius:3px;transition:width .25s}
+  .ltext{font-size:12px;color:var(--text2);margin-top:10px;min-height:20px}
+
+  /* 本棚 */
+  .shelf{padding:44px 16px 0}
+  .shelf h2{margin:4px 2px 12px;font-size:22px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}
+  .cover{aspect-ratio:2/3;border-radius:6px;position:relative;overflow:hidden;font-size:9px;display:flex;align-items:flex-end;padding:6px;color:#fff;opacity:0;transform:translateY(6px);transition:.35s}
+  .cover.in{opacity:1;transform:none}
+  .cover.ph{background:var(--surface)!important;border:1px solid var(--border);color:var(--text2);align-items:center;justify-content:center;text-align:center}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;font-size:9px;color:var(--text2)}
+  .tabbar div{text-align:center;width:48px}
+  .tabbar .now{color:var(--acc)}
+  .cam{width:50px;height:50px;border-radius:50%;background:var(--acc);margin-top:-30px;box-shadow:0 3px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+
+  .clock{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+
+  /* ---------- 右：操作と説明 ---------- */
+  .right{flex:1;min-width:300px;max-width:560px}
+  h1{font-size:22px;margin:0 0 4px}
+  .lead{color:var(--sub);font-size:14px;margin:0 0 20px}
+  .card{background:#fff;border-radius:14px;padding:18px 18px 14px;margin-bottom:16px;box-shadow:0 1px 3px rgba(60,40,20,.06)}
+  .card h3{margin:0 0 12px;font-size:14px;color:var(--accent)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px solid #F1ECE5}
+  .row:last-of-type{border-bottom:none}
+  .seg{display:inline-flex;background:#F3EEE8;border-radius:8px;padding:2px}
+  .seg button{border:0;background:transparent;padding:5px 10px;font-size:12px;border-radius:6px;cursor:pointer;color:var(--sub);font-family:inherit}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .hint{font-size:11.5px;color:var(--sub);margin:2px 0 0}
+  .boot{margin-top:12px;width:100%;border:0;background:var(--accent);color:#fff;padding:11px;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit}
+  .boot:hover{filter:brightness(1.08)}
+
+  .strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .thumb{text-align:center;font-size:10px;color:var(--sub)}
+  .thumb .img{aspect-ratio:1;border-radius:8px;border:2px solid transparent;
+    background:repeating-conic-gradient(#e9e9e9 0 25%,#fafafa 0 50%) 0 0/10px 10px;transition:.15s}
+  .thumb .img svg{width:100%;height:100%;display:block}
+  .thumb.on .img{border-color:var(--accent);transform:translateY(-3px)}
+  .thumb.on{color:var(--accent);font-weight:600}
+  .thumb small{display:block;font-size:9.5px;opacity:.8}
+
+  .map{margin:0;padding:0;list-style:none;font-size:13px}
+  .map li{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #F1ECE5}
+  .map li:last-child{border-bottom:none}
+  .map b{font-weight:600}
+  .map code{background:#F3EEE8;padding:1px 6px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 左：スマホの見た目 ============ -->
+  <div class="left">
+    <div class="phase" id="phase">
+      <span data-p="1">① Launch Screen</span>
+      <span data-p="2">② SplashView</span>
+      <span data-p="3">③ 本棚</span>
+    </div>
+
+    <div class="phone" id="phone">
+      <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+
+      <!-- スプラッシュ画面（Launch Screen と同じ位置に同じ絵を置くのがコツ） -->
+      <div class="screen" id="splash">
+        <div class="stage" id="stage"></div>
+        <div class="appname">読み実</div>
+        <div class="loading hide" id="loading">
+          <div class="bar"><i id="barfill"></i></div>
+          <div class="ltext" id="ltext">書影を準備中…</div>
+        </div>
+      </div>
+
+      <!-- 本棚（読み込みが終わったら出てくる） -->
+      <div class="screen hide" id="shelfScreen">
+        <div class="shelf">
+          <h2>本棚</h2>
+          <div class="grid" id="grid"></div>
+        </div>
+        <div class="tabbar">
+          <div class="now">📚<br>本棚</div><div>🌳<br>お楽しみ</div>
+          <div><div class="cam">📷</div></div>
+          <div>🪪<br>名刺</div><div>⚙️<br>設定</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clock" id="clock">経過 0.0 秒</div>
+  </div>
+
+  <!-- ============ 右：操作と説明 ============ -->
+  <div class="right">
+    <h1>起動アニメーション試作</h1>
+    <p class="lead">Canvaで作った画像（splash_1〜6）を順番に切り替えるだけの「パラパラ漫画」です。下の絵は仮の画像なので、実際はCanvaの絵に置きかわります。</p>
+
+    <div class="card">
+      <h3>いま表示している画像</h3>
+      <div class="strip" id="strip"></div>
+      <p class="hint" style="margin-top:10px">咲いた絵（6枚目）だけ長めに見せると「咲いた！」が伝わりやすいです。</p>
+    </div>
+
+    <div class="card">
+      <h3>いろいろ試す</h3>
+      <div class="row"><span>切り替え方</span>
+        <span class="seg" data-key="anim"><button data-v="flip" class="on">パラパラ</button><button data-v="fade">ふわっと</button></span></div>
+      <div class="row"><span>速さ</span>
+        <span class="seg" data-key="speed"><button data-v="0.6">ゆっくり</button><button data-v="1" class="on">ふつう</button><button data-v="1.6">はやい</button></span></div>
+      <div class="row"><span>Canvaの書き出し方</span>
+        <span class="seg" data-key="png"><button data-v="clear" class="on">透明PNG</button><button data-v="baked">背景ありPNG</button></span></div>
+      <div class="row"><span>画面の色</span>
+        <span class="seg" data-key="theme"><button data-v="light" class="on">ライト</button><button data-v="dark">ダーク</button></span></div>
+      <div class="row"><span>通信状況</span>
+        <span class="seg" data-key="net"><button data-v="fast" class="on">ふつう</button><button data-v="slow">遅い</button></span></div>
+      <div class="row"><span>画像の境目を見る</span>
+        <span class="seg" data-key="reveal"><button data-v="off" class="on">見ない</button><button data-v="on">見る</button></span></div>
+      <p class="hint">「背景ありPNG」＋「ダーク」にすると、画像の四角が浮いて見えます。透明PNGがおすすめな理由です。</p>
+      <p class="hint">「遅い」にすると、最大6秒で待つのをやめて本棚へ進みます。読めなかった書影は仮の表紙になります。</p>
+      <button class="boot" id="boot">▶ もう一度起動する</button>
+    </div>
+
+    <div class="card">
+      <h3>SwiftUIに置きかえると（ヒント）</h3>
+      <ul class="map">
+        <li><b>今何枚目か</b><span><code>@State</code> の数字を1つ持つ</span></li>
+        <li><b>一定時間ごとに次へ</b><span><code>.task</code> の中のループと <code>Task.sleep</code></span></li>
+        <li><b>最後まで来たら最初へ</b><span>余り <code>%</code> を使う</span></li>
+        <li><b>ふわっと切り替え</b><span><code>.transition(.opacity)</code></span></li>
+        <li><b>①→②がつながって見える</b><span>Launch Screen とスプラッシュで、絵の位置・背景色を揃える</span></li>
+        <li><b>読み込みの進み具合</b><span><code>ProgressView(value:total:)</code></span></li>
+        <li><b>終わる条件</b><span>「全部読めた かつ 最低◯秒たった」または「最大◯秒たった」</span></li>
+        <li><b>②→③の切り替え</b><span><code>RootView</code> で Bool を見て出し分ける</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 仮の画像（Canvaの絵の代わり）---------- */
+const C={cover:'#8B5E3C',coverD:'#6E4A2F',page:'#FFFDF8',line:'#E2D6C6',stem:'#6E8B4E',leaf:'#8DB062',leafD:'#77A04E',petal:'#EFA7A7',petalD:'#E08E8E',center:'#F2C14E'};
+
+const shadow=`<ellipse cx="120" cy="208" rx="82" ry="6" fill="#000" opacity=".08"/>`;
+const leftHalf=`<path d="M36 156 L36 200 Q78 194 120 206 L120 160 Q78 150 36 156Z" fill="${C.cover}"/>
+  <path d="M120 198 Q82 186 42 192 L42 150 Q82 144 120 156Z" fill="${C.page}" stroke="${C.line}"/>
+  <path d="M54 162 Q84 157 110 165 M54 172 Q84 167 110 175 M54 182 Q84 177 104 184" stroke="${C.line}" fill="none" stroke-width="2" stroke-linecap="round"/>`;
+const rightHalf=`<path d="M204 156 L204 200 Q162 194 120 206 L120 160 Q162 150 204 156Z" fill="${C.cover}"/>
+  <path d="M120 198 Q158 186 198 192 L198 150 Q158 144 120 156Z" fill="${C.page}" stroke="${C.line}"/>
+  <path d="M130 165 Q156 157 186 162 M130 175 Q156 167 186 172 M136 184 Q156 177 186 182" stroke="${C.line}" fill="none" stroke-width="2" stroke-linecap="round"/>`;
+const openBook=shadow+leftHalf+rightHalf+`<path d="M120 156 L120 198" stroke="${C.line}" stroke-width="2"/>`;
+const leaves=(y1,y2,s)=>`
+  <path d="M120 ${y1} q${-16*s} ${-12*s} ${-24*s} ${-4*s} q${8*s} ${12*s} ${24*s} ${4*s}Z" fill="${C.leaf}"/>
+  <path d="M120 ${y2} q${16*s} ${-12*s} ${24*s} ${-4*s} q${-8*s} ${12*s} ${-24*s} ${4*s}Z" fill="${C.leafD}"/>`;
+const sparkle=(x,y,r)=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3}Z" fill="${C.center}"/>`;
+
+const frames=[
+  // 1 閉じた本
+  shadow+`<rect x="62" y="150" width="116" height="52" rx="5" fill="${C.cover}"/>
+   <rect x="66" y="194" width="110" height="6" fill="${C.page}"/>
+   <rect x="62" y="150" width="13" height="52" rx="3" fill="${C.coverD}"/>
+   <rect x="94" y="164" width="62" height="8" rx="2" fill="#F0E6DA" opacity=".85"/>
+   <rect x="104" y="177" width="42" height="5" rx="2" fill="#F0E6DA" opacity=".5"/>`,
+  // 2 開きかけ
+  shadow+leftHalf+`<path d="M120 206 L120 160 Q146 126 168 98 L176 142 Q150 170 120 206Z" fill="${C.cover}"/>
+   <path d="M120 160 Q146 126 168 98" stroke="${C.coverD}" stroke-width="3" fill="none"/>`,
+  // 3 開いた本
+  openBook,
+  // 4 芽
+  openBook+`<path d="M120 172 Q118 152 120 136" stroke="${C.stem}" stroke-width="4" fill="none" stroke-linecap="round"/>`+leaves(146,140,0.8),
+  // 5 つぼみ
+  openBook+`<path d="M120 172 Q113 132 120 96" stroke="${C.stem}" stroke-width="4" fill="none" stroke-linecap="round"/>`+leaves(146,128,1.1)+
+   `<ellipse cx="120" cy="86" rx="9" ry="14" fill="${C.petalD}"/><path d="M111 94 Q120 104 129 94 Q120 98 111 94Z" fill="${C.leafD}"/>`,
+  // 6 咲いた
+  openBook+`<path d="M120 172 Q113 132 120 98" stroke="${C.stem}" stroke-width="4" fill="none" stroke-linecap="round"/>`+leaves(146,128,1.1)+
+   [0,1,2,3,4].map(i=>`<ellipse cx="120" cy="62" rx="12" ry="19" fill="${i%2?C.petalD:C.petal}" transform="rotate(${i*72} 120 80)"/>`).join('')+
+   `<circle cx="120" cy="80" r="9" fill="${C.center}"/>`+sparkle(76,72,7)+sparkle(166,58,6)+sparkle(164,112,5),
+];
+const names=['閉じた本','開きかけ','開いた本','芽','つぼみ','咲いた'];
+const baseDur=[500,320,500,550,550,1100];
+const svg=inner=>`<svg viewBox="0 0 240 240"><rect class="bake" width="240" height="240" fill="#F7F4EF"/>${inner}</svg>`;
+
+/* ---------- 画面の部品を作る ---------- */
+const $=id=>document.getElementById(id);
+const phone=$('phone'), stage=$('stage'), strip=$('strip');
+frames.forEach((f,i)=>{
+  const l=document.createElement('div');l.className='layer';l.innerHTML=svg(f);stage.appendChild(l);
+  const t=document.createElement('div');t.className='thumb';
+  t.innerHTML=`<div class="img">${svg(f)}</div>splash_${i+1}<small>${names[i]}・${baseDur[i]}ms</small>`;
+  strip.appendChild(t);
+});
+const layers=[...stage.children], thumbs=[...strip.children];
+
+const books=['夜の図書館','海辺のノート','はじめての珈琲','星を数える人','小さな庭の話','旅する言葉','雨の日の手紙','森の時間','灯りの街','ことばの種','午後の読書','風と本棚'];
+const colors=['#4F6D7A','#C08552','#7D8F69','#8E5572','#3E5C76','#B5838D','#6B705C','#A26769','#457B9D','#9C6644','#5E548E','#7F5539'];
+
+/* ---------- 設定 ---------- */
+const opt={anim:'flip',speed:1,png:'clear',theme:'light',net:'fast',reveal:'off'};
+document.querySelectorAll('.seg').forEach(seg=>{
+  seg.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    const k=seg.dataset.key;opt[k]=k==='speed'?parseFloat(b.dataset.v):b.dataset.v;
+    applyLook(); if(k==='net') boot();
+  });
+});
+function applyLook(){
+  phone.classList.toggle('fade',opt.anim==='fade');
+  phone.classList.toggle('baked',opt.png==='baked');
+  phone.classList.toggle('dark',opt.theme==='dark');
+  phone.classList.toggle('reveal',opt.reveal==='on');
+}
+
+/* ---------- パラパラ漫画 ---------- */
+let idx=0, timers=[], flipTimer=null;
+function show(i){
+  layers.forEach((l,k)=>l.classList.toggle('on',k===i));
+  thumbs.forEach((t,k)=>t.classList.toggle('on',k===i));
+}
+function flip(){
+  show(idx);
+  flipTimer=setTimeout(()=>{idx=(idx+1)%frames.length;flip();},baseDur[idx]/opt.speed);
+}
+function setPhase(p){document.querySelectorAll('#phase span').forEach(s=>s.classList.toggle('on',+s.dataset.p===p));}
+
+/* ---------- 起動の流れ ---------- */
+let t0=0, clockTimer=null;
+function later(fn,ms){timers.push(setTimeout(fn,ms));}
+function boot(){
+  timers.forEach(clearTimeout);timers=[];clearTimeout(flipTimer);clearInterval(clockTimer);
+  idx=0;show(0);
+  $('splash').classList.remove('hide');$('shelfScreen').classList.add('hide');
+  $('loading').classList.add('hide');$('barfill').style.width='0';$('ltext').textContent='書影を準備中…';
+  setPhase(1);
+  t0=performance.now();
+  clockTimer=setInterval(()=>{$('clock').textContent=`経過 ${((performance.now()-t0)/1000).toFixed(1)} 秒`},100);
+
+  // ① Launch Screen：iOSが出す静止画（1枚目と同じ絵・同じ位置）
+  later(()=>{
+    // ② SplashView：ここから動き出す
+    setPhase(2);
+    $('loading').classList.remove('hide');
+    flip();
+    startLoading();
+  },900);
+}
+
+function startLoading(){
+  const total=books.length, MIN=2400, MAX=6000, start=performance.now();
+  const ok=Array(total).fill(false); let loaded=0, done=false;
+  const slow=opt.net==='slow';
+  books.forEach((_,i)=>{
+    if(slow&&(i===4||i===9))return;              // 遅いときは何冊か読めない
+    const d=slow?900+Math.random()*5500:150+Math.random()*1500;
+    later(()=>{ok[i]=true;loaded++;update();},d);
+  });
+  function update(){
+    $('barfill').style.width=(loaded/total*100)+'%';
+    $('ltext').textContent=`書影を準備中… ${loaded} / ${total} 冊`;
+    check();
+  }
+  function check(){
+    if(done)return;
+    const el=performance.now()-start;
+    if((loaded===total&&el>=MIN)||el>=MAX){done=true;finish(ok,loaded<total);}
+    else later(check,100);
+  }
+  check();
+}
+
+function finish(ok,partial){
+  $('ltext').textContent=partial?'一部の書影は、あとで読み込みます':'準備できました ✓';
+  later(()=>{
+    // ③ 本棚へ
+    setPhase(3);
+    $('splash').classList.add('hide');
+    $('shelfScreen').classList.remove('hide');
+    const grid=$('grid');grid.innerHTML='';
+    books.forEach((b,i)=>{
+      const c=document.createElement('div');
+      c.className='cover'+(ok[i]?'':' ph');c.style.background=colors[i];c.textContent=b;
+      grid.appendChild(c);
+      later(()=>c.classList.add('in'),60+i*25);   // 先読み済みなので、すぐ並ぶ
+    });
+    later(()=>{clearTimeout(flipTimer);clearInterval(clockTimer);},500);
+  },700);
+}
+
+$('boot').addEventListener('click',boot);
+applyLook();boot();
+</script>
+</body>
+</html>

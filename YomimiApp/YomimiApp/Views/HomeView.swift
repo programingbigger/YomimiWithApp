@@ -38,7 +38,7 @@ struct HomeView: View {
                     }
                 
                 // 近日公開
-                Color.clear
+                HogehogeView()
                     .tabItem {
                         Label("お楽しみ", systemImage: "tree.fill")
                     }
@@ -55,10 +55,10 @@ struct HomeView: View {
                         Label("名刺", systemImage: "person.text.rectangle.fill")
                     }
                 
-                // 設定ビュー
-                SettingsView()
+                // サマリービュー
+                SummaryView()
                     .tabItem {
-                        Label("設定", systemImage: "gearshape.fill")
+                        Label("レポート", systemImage: "list.bullet.clipboard")
                     }
             }
             

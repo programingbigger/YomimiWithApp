@@ -28,6 +28,7 @@ struct BarcodeScannerView: View {
     @Environment(\.dismiss) var dismiss
     @State private var registrationMode: RegistrationMode?
     @State private var bookSearchManager = BookSearchManager() // バーコードからAPIを検索するクラス
+    let onRegister_: () -> Void
     
     var body: some View {
         NavigationStack{
@@ -63,7 +64,12 @@ struct BarcodeScannerView: View {
             }
             // スキャン成功時
             .fullScreenCover(item: $registrationMode) { mode in
-                BookRegistrationView(mode: mode)
+                BookRegistrationView(mode: mode, onRegister: {
+                    #if DEBUG
+                    print("【BarcodeScannerView】登録完了を受け取った！")
+                    #endif
+                    onRegister_()
+                })
             }
         }
     }
@@ -141,5 +147,5 @@ struct BarcodeScannerView: View {
 }
 
 #Preview {
-    BarcodeScannerView()
+    BarcodeScannerView(onRegister_: {})
 }

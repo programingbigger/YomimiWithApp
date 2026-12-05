@@ -51,6 +51,7 @@ private extension RegistrationMode {
 // 登録画面本体
 struct BookRegistrationView: View {
     
+    // 画面の状態管理
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
     @State private var manager = BookRegistrationManager()
@@ -65,15 +66,17 @@ struct BookRegistrationView: View {
     @State private var status: ReadStatus = .tsundoku // 初期値は積読
     @State private var finishedDate: Date = .now // 読了日
     
-    // 書籍登録モード：BookRegistrationViewの引数
+    // 書籍登録
     let mode: RegistrationMode
+    let onRegister: () -> Void // 登録できたことを知らせる
     
-    init(mode: RegistrationMode) {
+    init(mode: RegistrationMode, onRegister: @escaping()->Void) {
         self.mode = mode
         _title = State(initialValue:  mode.summary?.title ?? "")
         _author = State(initialValue:  mode.summary?.author ?? "")
         _publisher = State(initialValue:  mode.summary?.publisher ?? "")
         _publishedDate = State(initialValue:  mode.summary?.pubdate ?? "")
+        self.onRegister = onRegister
     }
     
     
@@ -218,6 +221,7 @@ struct BookRegistrationView: View {
                         )
                         if manager.register(book, in: modelContext) {
                             dismiss()
+                            onRegister() // 登録完了を通知し現在の画面を閉じる
                         }
                     } label: {
                         Text("📚本棚に登録する")
@@ -260,7 +264,28 @@ struct BookRegistrationView: View {
     }
 }
 
+//private struct RegistratedButton: View {
+//    
+//    
+//    
+//    
+//    var body: some View {
+//        Button {
+//            if manager.register(book, in: modelContext) {
+//                dismiss()
+//            }
+//        } label: {
+//            Text("📚本棚に登録する")
+//                .font(.system(size: 14, weight: .bold))
+//                .foregroundStyle(.white)
+//                .frame(width: 150)
+//                .padding(.vertical, 16)
+//                .background(Color("AccentColor"))
+//                .cornerRadius(12)
+//        }
+//    }
+//}
 
 #Preview {
-    BookRegistrationView(mode: .manual)
+    BookRegistrationView(mode: .manual, onRegister: {})
 }

@@ -77,7 +77,19 @@ struct HomeView: View {
         }
         .ignoresSafeArea(.keyboard)
         .fullScreenCover(isPresented: $showScanner) {
-            BarcodeScannerView()
+            #if DEBUG
+            let _ = print("【HOMEVIEW】showScannerの状態 スキャンカメラ押下: \(showScanner)")
+            #endif
+            BarcodeScannerView(onRegister_: {
+                #if DEBUG
+                print("【HOMEVIEW】登録完了を受け取った！")
+                #endif
+                showScanner = false
+                #if DEBUG
+                print("【HOMEVIEW】showScannerの状態 登録ボタン押下: \(showScanner)")
+                #endif
+                // おそらくここでshowScannerをfalseにするとかかな・・・？
+            })
         }
     }
 }

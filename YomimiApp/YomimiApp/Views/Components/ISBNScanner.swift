@@ -143,6 +143,23 @@ final class ScannerViewController: UIViewController, AVCaptureMetadataOutputObje
             #endif
         }
     }
+
+    // 登録画面で閉じた時にセッションを再会するメソッド（一旦名前はhogehoge）
+    // 引数は過去と比べて変化があるか？という真偽値の意味を込めてこれ
+    func hogehoge(_ isChanged: Bool) {
+        #if DEBUG
+        print("【ISBNScanner】[hogehoge] 起動")
+        #endif
+        if isChanged {
+            didFireOnce = false
+            if !session.isRunning {
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    self?.session.startRunning()
+                }
+            }
+        }
+    }
+    
     
 }
 
@@ -151,6 +168,7 @@ final class ScannerViewController: UIViewController, AVCaptureMetadataOutputObje
 struct ISBNScannerView: UIViewControllerRepresentable {
     // スキャンに成功したときに呼ばれる（ISBNの文字列を返す）
     var onScanned: (String) -> Void
+    var returnScannerTrigger: Int
     
     func makeUIViewController(context: Context) -> ScannerViewController {
         let vc = ScannerViewController()
@@ -161,14 +179,29 @@ struct ISBNScannerView: UIViewControllerRepresentable {
         return vc
     }
     
-    func updateUIViewController(_ uiViewController: ScannerViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: ScannerViewController, context: Context) {
+        
+        // 変化を確認
+        if returnScannerTrigger != context.coordinator.returnScannerTrigger {
+            #if DEBUG
+            print("【updateUIViewController】変化を検知")
+            #endif
+            uiViewController.hogehoge(true)
+            context.coordinator.returnScannerTrigger = returnScannerTrigger // トリガーをアップデート
+        }
+        
+        // onReturnScannerに応じて、以下の処理をする
+        // 以下処理をメソッドとして記載？？？
+        // session.startRunning
+        // didFireOnce = falseという値にアップデートする
+    }
     
     // レシピに則ってCoordinatorを作成する
     func makeCoordinator() -> Coordinator {
         #if DEBUG
         print("🟦 [makeCoordinator] Coordinatorを生成しました") // ここで勝手にSwiftUI側が勝手に保存をしてくれる
         #endif
-        return Coordinator(onScanned: onScanned)
+        return Coordinator(onScanned: onScanned, returnScannerTrigger: returnScannerTrigger)
     }
     
     // Coodinatorの定義
@@ -176,8 +209,10 @@ struct ISBNScannerView: UIViewControllerRepresentable {
     // これは、「Coordinatorとはどういうものか」の設計図（レシピ）
     final class Coordinator: NSObject, ScannerViewControllerDelegate { // NSObjectでなおかつ契約１を守っているもの
         let onScanned: (String) -> Void
-        init(onScanned: @escaping (String) -> Void) {
+        var returnScannerTrigger: Int
+        init(onScanned: @escaping (String) -> Void, returnScannerTrigger: Int) {
             self.onScanned = onScanned
+            self.returnScannerTrigger = returnScannerTrigger
         }
         
         func didScan(isbn: String) {

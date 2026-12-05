@@ -28,7 +28,8 @@ struct BarcodeScannerView: View {
     @Environment(\.dismiss) var dismiss
     @State private var registrationMode: RegistrationMode?
     @State private var bookSearchManager = BookSearchManager() // バーコードからAPIを検索するクラス
-    let onRegister_: () -> Void
+    @State private var returnScannerTrigger: Int = 0
+    let onRegistered: () -> Void
     
     var body: some View {
         NavigationStack{
@@ -62,14 +63,12 @@ struct BarcodeScannerView: View {
                     }
                 }
             }
-            // スキャン成功時
-            .fullScreenCover(item: $registrationMode) { mode in
-                BookRegistrationView(mode: mode, onRegister: {
-                    #if DEBUG
-                    print("【BarcodeScannerView】登録完了を受け取った！")
-                    #endif
-                    onRegister_()
-                })
+            // ？？？
+            .fullScreenCover(item: $registrationMode, onDismiss: {returnScannerTrigger+=1}) { mode in
+                BookRegistrationView(
+                    mode: mode
+                    , onRegister: {onRegistered()} // HOMEView側の処理を実行している。実行内容はスキャン画面を閉じること
+                )
             }
         }
     }
@@ -84,12 +83,13 @@ struct BarcodeScannerView: View {
     
     // カメラでISBNを読み取る部分
     private var scannerArea: some View {
-        ISBNScannerView { isbn in
-            Task {
-                await bookSearchManager.search(isbn: isbn)
-                registrationMode = modeAfterSearch()
-            }
-        }
+        ISBNScannerView(
+            onScanned: { isbn in
+                Task {
+                    await bookSearchManager.search(isbn: isbn)
+                    registrationMode = modeAfterSearch()
+                }
+        }, returnScannerTrigger: returnScannerTrigger)
         .frame(width: 300, height: 300)
     }
     
@@ -147,5 +147,5 @@ struct BarcodeScannerView: View {
 }
 
 #Preview {
-    BarcodeScannerView(onRegister_: {})
+    BarcodeScannerView(onRegistered: {})
 }

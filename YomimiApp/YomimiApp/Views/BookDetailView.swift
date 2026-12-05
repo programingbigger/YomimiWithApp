@@ -50,8 +50,7 @@ private struct DetailSection<Content: View>: View {
     }
 }
 
-// 白いカードの中にあるcontent
-// 書籍情報のカラム名 + 書籍から首藤した情報を載せる
+// 書籍情報のカラム名 + BookRecordから取得した情報を載せる
 private struct DetailRow: View {
     
     let label: String
@@ -70,6 +69,23 @@ private struct DetailRow: View {
                 .frame(width: 70, alignment: .leading)
             Text(displayValue)
                 .font(.body)
+        }
+    }
+}
+
+// 読書記録 +BookRecordから取得した情報を載せる
+private struct DetailRowView<Content: View>: View {
+    
+    let label: String
+    let content: Content // View系を載せる
+    
+    var body: some View {
+        HStack(alignment: .top) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Color(.textSecondary))
+                .frame(width: 70, alignment: .leading)
+            content
         }
     }
 }
@@ -104,6 +120,8 @@ struct BookDetailView: View {
     
     // 編集中の下書き（「完了」を押下するまで、bookに書き込まない）
     @State private var draftMemo: String // TextEditorはBinding<String>のため、オプショナル型はつけない（以下同じ）
+    @State private var draftstatus: ReadStatus
+    @State private var draftfinishedDate: Date
     @State private var draftRating: Int?
 //    @State private var draftTitle: String
 //    @State private var draftAuthor: String // 著者の編集は様子を見て判断。運用や色々な人に聞いてみて、著者名をわざわざ変えたくなるのか？で様子見
@@ -119,6 +137,8 @@ struct BookDetailView: View {
     init(book: BookRecord) {
         self.book = book
         _draftMemo = State(initialValue: book.memo ?? "")
+        _draftstatus = State(initialValue: book.status)
+        _draftfinishedDate = State(initialValue: book.finishedDate ?? .now)
         _draftRating = State(initialValue: book.rating)
 //        _draftTitle = State(initialValue: book.title)
 //        _draftAuthor = State(initialValue: book.author)
@@ -128,7 +148,14 @@ struct BookDetailView: View {
     
     // 編集があったことを検知する
     private var hasChanges: Bool {
-        draftMemo != (book.memo ?? "")
+        print("【hasChanges】ステータスの確認：\(draftstatus)")
+        print("------- 読了日 差分の確認 -------")
+        print("【hasChanges】BookRecord側：\(book.finishedDate)")
+        print("【hasChanges】保存される値：\(finishedDateToSave)")
+        print("------- 読了日 差分の確認 -------")
+        return draftMemo != (book.memo ?? "")
+        || draftstatus != book.status
+        || finishedDateToSave != book.finishedDate
         || draftRating != book.rating
 //        || _draftTitle != book.title
 //        || draftAuthor != book.author
@@ -142,6 +169,14 @@ struct BookDetailView: View {
             get: { book.memo ?? ""},
             set: { book.memo = $0.isEmpty ? nil : $0 }
         )
+    }
+    
+    private var finishedDateToSave: Date? {
+        if draftstatus == .finished {
+            draftfinishedDate
+        } else {
+            nil
+        }
     }
         
     var body: some View {
@@ -170,11 +205,48 @@ struct BookDetailView: View {
                         .padding(.bottom, 8)
                 }
                 
-                // おすすめ度
+                // 読書記録
                 DetailSection(title: "読書記録") {
-                    StarRatingView(rating: $draftRating)
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 8)
+                    
+                    VStack(alignment: .leading, spacing: 12) {
+                        // ステータス
+                        HStack {
+                            DetailRowView(
+                                label: "ステータス"
+                                , content:
+                                    Picker("ステータス", selection: $draftstatus) {
+                                        ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
+                                    }
+                                    .tint(draftstatus.color)
+                                    .background(draftstatus.color.opacity(0.15))
+                                    .clipShape(Capsule())
+                                )
+                        }
+                        
+                        // 読了日
+                        HStack {
+                            Text("読了日")
+                            
+                            // ステータスが読了の時だけ選べるようにして、それ以外は-にする
+                            if draftstatus == .finished {
+                                DatePicker("読了日", selection: $draftfinishedDate, displayedComponents: .date)
+                            } else {
+                                Text("ー")
+                            }
+                        }
+                        
+                        // おすすめ度
+                        HStack {
+                            DetailRowView(
+                                label: "おすすめ度"
+                                , content: StarRatingView(rating: $draftRating)
+                                    .padding(.horizontal, 10)
+                                    .padding(.bottom, 8)
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
                 }
                 
                 // 書籍情報
@@ -229,6 +301,8 @@ struct BookDetailView: View {
 //        book.author = draftAuthor
         book.memo = draftMemo.isEmpty ? nil : draftMemo
         book.rating = draftRating
+        book.finishedDate = finishedDateToSave
+        book.status = draftstatus
         book.updatedAt = .now // 更新日
         
         do {

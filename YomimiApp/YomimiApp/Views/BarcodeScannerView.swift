@@ -63,11 +63,11 @@ struct BarcodeScannerView: View {
                     }
                 }
             }
-            // ？？？
+            // 登録画面へのモーダル遷移
             .fullScreenCover(item: $registrationMode, onDismiss: {returnScannerTrigger+=1}) { mode in
                 BookRegistrationView(
                     mode: mode
-                    , onRegister: {onRegistered()} // HOMEView側の処理を実行している。実行内容はスキャン画面を閉じること
+                    , onRegister: {onRegistered()} // 登録完了処理。HomeViewに処理を記載
                 )
             }
         }

@@ -144,22 +144,18 @@ final class ScannerViewController: UIViewController, AVCaptureMetadataOutputObje
         }
     }
 
-    // 登録画面で閉じた時にセッションを再会するメソッド（一旦名前はhogehoge）
-    // 引数は過去と比べて変化があるか？という真偽値の意味を込めてこれ
-    func hogehoge(_ isChanged: Bool) {
+    // 登録画面で閉じた時にセッションを再開するメソッド
+    func reSessionStart() {
         #if DEBUG
-        print("【ISBNScanner】[hogehoge] 起動")
+        print("🟩【ISBNScanner】[reSessionStart] 起動")
         #endif
-        if isChanged {
-            didFireOnce = false
-            if !session.isRunning {
-                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                    self?.session.startRunning()
-                }
+        didFireOnce = false
+        if !session.isRunning {
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                self?.session.startRunning()
             }
         }
     }
-    
     
 }
 
@@ -170,6 +166,15 @@ struct ISBNScannerView: UIViewControllerRepresentable {
     var onScanned: (String) -> Void
     var returnScannerTrigger: Int
     
+    // 1：Coordinatorを作成（レシピ（=UIViewControllerRepresentableのプロトコル）に則って）
+    func makeCoordinator() -> Coordinator {
+        #if DEBUG
+        print("🟦 [makeCoordinator] Coordinatorを生成しました") // ここで勝手にSwiftUI側が勝手に保存をしてくれる
+        #endif
+        return Coordinator(onScanned: onScanned, returnScannerTrigger: returnScannerTrigger)
+    }
+    
+    // 2
     func makeUIViewController(context: Context) -> ScannerViewController {
         let vc = ScannerViewController()
         vc.delegate = context.coordinator // ルールを守ったらなんでも入れていい箱
@@ -179,29 +184,17 @@ struct ISBNScannerView: UIViewControllerRepresentable {
         return vc
     }
     
+    // 3 最初は1回起動。その後は状態が変わる度に起動
     func updateUIViewController(_ uiViewController: ScannerViewController, context: Context) {
         
-        // 変化を確認
+        // 登録画面 > バツマーク押した場合にセッションを再開する
         if returnScannerTrigger != context.coordinator.returnScannerTrigger {
             #if DEBUG
-            print("【updateUIViewController】変化を検知")
+            print("【updateUIViewController】登録画面 > バツマークによるセッション再起動")
             #endif
-            uiViewController.hogehoge(true)
+            uiViewController.reSessionStart()
             context.coordinator.returnScannerTrigger = returnScannerTrigger // トリガーをアップデート
         }
-        
-        // onReturnScannerに応じて、以下の処理をする
-        // 以下処理をメソッドとして記載？？？
-        // session.startRunning
-        // didFireOnce = falseという値にアップデートする
-    }
-    
-    // レシピに則ってCoordinatorを作成する
-    func makeCoordinator() -> Coordinator {
-        #if DEBUG
-        print("🟦 [makeCoordinator] Coordinatorを生成しました") // ここで勝手にSwiftUI側が勝手に保存をしてくれる
-        #endif
-        return Coordinator(onScanned: onScanned, returnScannerTrigger: returnScannerTrigger)
     }
     
     // Coodinatorの定義

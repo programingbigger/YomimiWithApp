@@ -39,15 +39,15 @@ struct BarcodeScannerView: View {
                 scannerArea
                 
                 // 取得結果を表示する部分
-                resultArea
+//                resultArea
                 
                 // 手動入力ボタン
                 manualInputButton
                 
                 // テスト用ボタン
-                #if DEBUG
-                testButton
-                #endif
+//                #if DEBUG
+//                testButton
+//                #endif
                 
                 Spacer()
 
@@ -90,11 +90,10 @@ struct BarcodeScannerView: View {
                     registrationMode = modeAfterSearch()
                 }
         }, returnScannerTrigger: returnScannerTrigger)
-        .frame(width: 300, height: 300)
     }
     
     // 取得結果を表示する部分
-    @ViewBuilder // 表示するViewが4つあるが、それらをViewをまとめて1つにするため
+    @ViewBuilder // 表示するViewが4つあるが、それらをViewをまとめて1つにするという意味
     private var resultArea: some View {
         if let scannerISBM = bookSearchManager.scannedISBN {
             Text("取得したISBN: \(scannerISBM)")

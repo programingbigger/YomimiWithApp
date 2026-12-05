@@ -37,6 +37,7 @@ final class ScannerViewController: UIViewController, AVCaptureMetadataOutputObje
         super.viewDidLoad()
         #if DEBUG
         print("🟨 [viewDidLoad] 画面がロードされました。setupSession()を呼びます")
+        print("🟨 [viewDidLoad] \(view.bounds)")
         #endif
         setupSession()
     }
@@ -212,7 +213,7 @@ struct ISBNScannerView: UIViewControllerRepresentable {
             #if DEBUG
             print("🟩 [Coordinator.didScan] 受け取ったISBN: \(isbn) → onScannedクロージャを呼びます")
             #endif
-            onScanned(isbn) //
+            onScanned(isbn)
         }
     }
 }

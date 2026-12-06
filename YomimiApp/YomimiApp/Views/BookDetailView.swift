@@ -79,6 +79,11 @@ private struct DetailRowView<Content: View>: View {
     let label: String
     let content: Content // View系を載せる
     
+    init(label: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+    
     var body: some View {
         HStack(alignment: .top) {
             Text(label)
@@ -132,6 +137,7 @@ struct BookDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showDiscardAlet = false // アラートポップアップ判定
     @State private var showSaveError = false // 保存に失敗したとき判定
+    @State private var showDeleteBook = false // 本の削除判定
     
     // 初期化（BookDetailViewを開いた瞬間に、現在のbookRecordの情報を受け取る）
     init(book: BookRecord) {
@@ -148,12 +154,7 @@ struct BookDetailView: View {
     
     // 編集があったことを検知する
     private var hasChanges: Bool {
-        print("【hasChanges】ステータスの確認：\(draftstatus)")
-        print("------- 読了日 差分の確認 -------")
-        print("【hasChanges】BookRecord側：\(book.finishedDate)")
-        print("【hasChanges】保存される値：\(finishedDateToSave)")
-        print("------- 読了日 差分の確認 -------")
-        return draftMemo != (book.memo ?? "")
+        draftMemo != (book.memo ?? "")
         || draftstatus != book.status
         || finishedDateToSave != book.finishedDate
         || draftRating != book.rating
@@ -171,6 +172,7 @@ struct BookDetailView: View {
         )
     }
     
+    // 読了日を確定
     private var finishedDateToSave: Date? {
         if draftstatus == .finished {
             draftfinishedDate
@@ -211,16 +213,14 @@ struct BookDetailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // ステータス
                         HStack {
-                            DetailRowView(
-                                label: "ステータス"
-                                , content:
-                                    Picker("ステータス", selection: $draftstatus) {
-                                        ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
-                                    }
-                                    .tint(draftstatus.color)
-                                    .background(draftstatus.color.opacity(0.15))
-                                    .clipShape(Capsule())
-                                )
+                            DetailRowView(label: "ステータス") {
+                                Picker("ステータス", selection: $draftstatus) {
+                                    ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
+                                }
+                                .tint(draftstatus.color)
+                                .background(draftstatus.color.opacity(0.15))
+                                .clipShape(Capsule())
+                            }
                         }
                         
                         // 読了日
@@ -237,12 +237,11 @@ struct BookDetailView: View {
                         
                         // おすすめ度
                         HStack {
-                            DetailRowView(
-                                label: "おすすめ度"
-                                , content: StarRatingView(rating: $draftRating)
+                            DetailRowView(label: "おすすめ度") {
+                                StarRatingView(rating: $draftRating)
                                     .padding(.horizontal, 10)
                                     .padding(.bottom, 8)
-                            )
+                            }
                         }
                     }
                     .padding(.horizontal, 14)
@@ -261,6 +260,19 @@ struct BookDetailView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)
+                }
+                
+                // 本のデータを削除
+                Button() {
+                    showDeleteBook = true
+                } label: {
+                    HStack() {
+                        Image(systemName: "trash")
+                        Text("この本を削除する")
+                            .foregroundStyle(Color(.red))
+                            .bold()
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding()
@@ -291,7 +303,26 @@ struct BookDetailView: View {
         } message: {
             Text("保存されていない変更は失われます。")
         }
-        .alert("保存に失敗しました", isPresented: $showSaveError) {
+        .alert("この本を本当に削除しますか？", isPresented: $showDeleteBook) {
+            Button("削除する", role: .destructive) {
+                // 本の削除
+                modelContext.delete(book)
+                
+                // ここに本の削除を正式に確認するコードを作成する。ただし、エラーの文言や表記は注意が必要。エラーが起きてもpassするというのもあるし・・・ここは考える必要がある
+//                do {
+//                    try modelContext.save()
+//                } catch {
+//                    showSaveError = true
+//                }
+                
+                dismiss()
+                
+            } // ここに削除処理と画面遷移を記載
+            Button("キャンセル", role: .cancel) {}
+        }message: {
+            Text("この操作は取り消せません")
+        }
+        .alert("失敗しました", isPresented: $showSaveError) {
             Button("OK", role: .cancel) {}
         }
     }
@@ -312,7 +343,6 @@ struct BookDetailView: View {
             showSaveError = true
         }
     }
-    
 }
 
 #Preview {

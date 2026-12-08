@@ -29,12 +29,14 @@ struct BookDetailView: View {
     let book: BookRecord
     
     // 編集中の下書き（「完了」を押下するまで、bookに書き込まない）
-    @State private var draftMemo: String // TextEditorはBinding<String>のため、オプショナル型はつけない（以下同じ）
+    @State private var draftMemo: String
     @State private var draftstatus: ReadStatus
     @State private var draftfinishedDate: Date
     @State private var draftRating: Int?
     //    @State private var draftTitle: String
-    //    @State private var draftAuthor: String // 著者の編集は様子を見て判断。運用や色々な人に聞いてみて、著者名をわざわざ変えたくなるのか？で様子見
+    @State private var draftAuthor: String
+    @State private var draftPublisher: String
+    @State private var draftPublishedDate: String
     @State private var draftGenre: String
     @State private var draftPageCount: String
     
@@ -52,7 +54,10 @@ struct BookDetailView: View {
         _draftfinishedDate = State(initialValue: book.finishedDate ?? .now)
         _draftRating = State(initialValue: book.rating)
         //        _draftTitle = State(initialValue: book.title)
-        //        _draftAuthor = State(initialValue: book.author)
+        _draftAuthor = State(initialValue: book.author)
+        _draftPublisher = State(initialValue: book.publisher ?? "")
+        _draftPublishedDate = State(initialValue: book.publishedDate ?? "")
+        
         _draftGenre = State(initialValue: book.genre ?? "")
         _draftPageCount = State(initialValue: book.pageCount.map(String.init) ?? "")
     }
@@ -75,6 +80,24 @@ struct BookDetailView: View {
         }
     }
     
+    // 出版社
+    private var draftPublisherToSave: String? {
+        if draftPublisher.isEmpty {
+            nil
+        } else {
+            draftPublisher
+        }
+    }
+    
+    // 出版日
+    private var draftPublishedDateToSave: String? {
+        if draftPublishedDate.isEmpty {
+            nil
+        } else {
+            draftPublishedDate
+        }
+    }
+    
     // 編集があったことを検知する
     private var hasChanges: Bool {
         draftMemo != (book.memo ?? "")
@@ -82,7 +105,9 @@ struct BookDetailView: View {
         || finishedDateToSave != book.finishedDate
         || draftRating != book.rating
         //        || draftTitle != book.title
-        //        || draftAuthor != book.author
+        || draftAuthor != book.author
+        || draftPublisherToSave != book.publisher
+        || draftPublishedDateToSave != book.publishedDate
         || draftGenreToSave != book.genre
         || draftPageCount != (book.pageCount.map(String.init) ?? "")
     }
@@ -157,12 +182,9 @@ struct BookDetailView: View {
                 // 書籍情報
                 DetailSectionView(title: "書籍情報") {
                     VStack(alignment: .leading, spacing: 12) {
-                        DetailRowLableView(label: "著者", value: book.author)
-//                        EditableRow(label: "著者", text: $draftAuthor) // へインフォーメーションとして、「〜様や愛称など」といった好きな名前への変更ができる旨を後々記載する
-                        DetailRowLableView(label: "出版社", value: book.publisher)
-                        DetailRowLableView(label: "出版年月", value: book.publishedDate)
-//                        DetailRow(label: "ページ数", value: book.pageCount.map { "\($0)ページ" })
-//                        DetailRow(label: "ジャンル", value: book.genre)
+                        EditableRowView(label: "著者", text: $draftAuthor)
+                        EditableRowView(label: "出版社", text: $draftPublisher)
+                        EditableRowView(label: "出版年月", text: $draftPublishedDate)
                         EditableRowView(label: "ジャンル", text: $draftGenre)
                         EditableRowView(label: "ページ数", text: $draftPageCount, keyboard: .numberPad)
                     }
@@ -238,13 +260,15 @@ struct BookDetailView: View {
     
     // 完了：下書きをbookに描き戻して保存する
     private func save() {
-//        book.author = draftAuthor
         book.memo = draftMemo.isEmpty ? nil : draftMemo
+        book.author = draftAuthor
         book.rating = draftRating
         book.finishedDate = finishedDateToSave
         book.status = draftstatus
         book.pageCount = Int(draftPageCount)
         book.genre = draftGenreToSave
+        book.publisher = draftPublisherToSave
+        book.publishedDate = draftPublishedDateToSave
         book.updatedAt = .now // 更新日
         
         do {

@@ -186,7 +186,10 @@ struct BookDetailView: View {
             .padding()
         }
         .background(Color(.appBackground))
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 50)
+        }
         .navigationTitle("本詳細")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)

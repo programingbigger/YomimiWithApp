@@ -23,7 +23,6 @@ struct DetailRowView<Content: View>: View {
     
     let label: String
     let content: Content // View系を載せる
-    
     init(label: String, @ViewBuilder content: () -> Content) {
         self.label = label
         self.content = content()

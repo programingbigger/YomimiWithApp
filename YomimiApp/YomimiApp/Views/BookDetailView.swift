@@ -73,49 +73,49 @@ private struct DetailRow: View {
     }
 }
 
-// 読書記録 +BookRecordから取得した情報を載せる
-private struct DetailRowView<Content: View>: View {
-    
-    let label: String
-    let content: Content // View系を載せる
-    
-    init(label: String, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.content = content()
-    }
-    
-    var body: some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
-                .frame(width: 70, alignment: .leading)
-            content
-        }
-    }
-}
+//// 読書記録 +BookRecordから取得した情報を載せる
+//private struct DetailRowView<Content: View>: View {
+//    
+//    let label: String
+//    let content: Content // View系を載せる
+//    
+//    init(label: String, @ViewBuilder content: () -> Content) {
+//        self.label = label
+//        self.content = content()
+//    }
+//    
+//    var body: some View {
+//        HStack(alignment: .top) {
+//            Text(label)
+//                .font(.caption)
+//                .foregroundStyle(Color(.textSecondary))
+//                .frame(width: 70, alignment: .leading)
+//            content
+//        }
+//    }
+//}
 
-// 編集できる行（右に✏️マーク）
-private struct EditableRow: View {
-    let label: String
-    @Binding var text: String
-    var keyboard: UIKeyboardType = .default
-    
-    var body: some View {
-        HStack(alignment:.top) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
-                .frame(width: 70, alignment: .leading)
-            Image(systemName: "pencil")
-                .font(.caption)
-                .foregroundStyle(Color(.textTertiary))
-            TextField("未入力", text: $text)
-                .font(.body)
-                .keyboardType(keyboard)
-        }
-    }
-}
+//// 編集できる行（右に✏️マーク）
+//private struct EditableRow: View {
+//    let label: String
+//    @Binding var text: String
+//    var keyboard: UIKeyboardType = .default
+//    
+//    var body: some View {
+//        HStack(alignment:.top) {
+//            Text(label)
+//                .font(.caption)
+//                .foregroundStyle(Color(.textSecondary))
+//                .frame(width: 70, alignment: .leading)
+//            Image(systemName: "pencil")
+//                .font(.caption)
+//                .foregroundStyle(Color(.textTertiary))
+//            TextField("未入力", text: $text)
+//                .font(.body)
+//                .keyboardType(keyboard)
+//        }
+//    }
+//}
 
 // 詳細画面（本体）
 struct BookDetailView: View {
@@ -258,8 +258,8 @@ struct BookDetailView: View {
                         DetailRow(label: "出版年月", value: book.publishedDate)
 //                        DetailRow(label: "ページ数", value: book.pageCount.map { "\($0)ページ" })
 //                        DetailRow(label: "ジャンル", value: book.genre)
-                        EditableRow(label: "ジャンル", text: $draftGenre)
-                        EditableRow(label: "ページ数", text: $draftPageCount, keyboard: .numberPad)
+                        EditableRowView(label: "ジャンル", text: $draftGenre)
+                        EditableRowView(label: "ページ数", text: $draftPageCount, keyboard: .numberPad)
                     }
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)

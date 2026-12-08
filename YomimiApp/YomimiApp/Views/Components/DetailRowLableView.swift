@@ -1,10 +1,22 @@
 //
-//  DetailRow.swift
+//  DetailRowLableView.swift
 //  YomimiApp
 //
 //  Created by 奈宮史典 on 2026/12/09.
 //
 // 後々使われなくなって削除するけど、残しておく。入れ替えができたときに削除する
+
+/*
+ # 役割
+ 「項目名 ＋ 文字」を横に並べて表示するだけの1行の部品（例：著者、出版社、出版年月）
+ ・value が nil または空文字のときは「ー」を表示する
+ ・編集はできない（編集する行は EditableRowView）
+ 
+ # 位置
+ 【フロント側】部品。渡された値を表示するだけ
+ 
+ BookDetailView ⇨ Components/⭐️
+ */
 
 import SwiftUI
 
@@ -18,10 +30,6 @@ struct DetailRowLableView: View {
     }
     
     var body: some View {
-#if DEBUG
-        let _ = print("【DetailRowLableView】起動")
-        let _ = print("【DetailRowLableView】\(label)")
-#endif
         HStack(alignment: .top) {
             Text(label)
                 .font(.caption)

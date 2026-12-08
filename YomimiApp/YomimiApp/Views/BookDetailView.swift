@@ -33,7 +33,7 @@ struct BookDetailView: View {
     @State private var draftstatus: ReadStatus
     @State private var draftfinishedDate: Date
     @State private var draftRating: Int?
-    //    @State private var draftTitle: String
+    @State private var draftTitle: String
     @State private var draftAuthor: String
     @State private var draftPublisher: String
     @State private var draftPublishedDate: String
@@ -42,7 +42,8 @@ struct BookDetailView: View {
     
     @Environment(\.modelContext) private var modelContext // 保存の窓口
     @Environment(\.dismiss) private var dismiss
-    @State private var showDiscardAlet = false // アラートポップアップ判定
+    @State private var showNotTitleAlert = false // タイトル有無判定
+    @State private var showDiscardAlert = false // アラートポップアップ判定
     @State private var showSaveError = false // 保存に失敗したとき判定
     @State private var showDeleteBook = false // 本の削除判定
     
@@ -53,11 +54,10 @@ struct BookDetailView: View {
         _draftstatus = State(initialValue: book.status)
         _draftfinishedDate = State(initialValue: book.finishedDate ?? .now)
         _draftRating = State(initialValue: book.rating)
-        //        _draftTitle = State(initialValue: book.title)
+        _draftTitle = State(initialValue: book.title)
         _draftAuthor = State(initialValue: book.author)
         _draftPublisher = State(initialValue: book.publisher ?? "")
         _draftPublishedDate = State(initialValue: book.publishedDate ?? "")
-        
         _draftGenre = State(initialValue: book.genre ?? "")
         _draftPageCount = State(initialValue: book.pageCount.map(String.init) ?? "")
     }
@@ -104,7 +104,7 @@ struct BookDetailView: View {
         || draftstatus != book.status
         || finishedDateToSave != book.finishedDate
         || draftRating != book.rating
-        //        || draftTitle != book.title
+        || draftTitle != book.title // 必須項目
         || draftAuthor != book.author
         || draftPublisherToSave != book.publisher
         || draftPublishedDateToSave != book.publishedDate
@@ -118,7 +118,7 @@ struct BookDetailView: View {
             VStack(spacing: 16) {
                 
                 // 表紙・タイトル・ステータス
-                BookCoverView(title: book.title
+                BookCoverView(title: draftTitle
                               , thumbnailURL: book.thumbnailURL
                               , width: 150
                               , height: 225
@@ -182,6 +182,7 @@ struct BookDetailView: View {
                 // 書籍情報
                 DetailSectionView(title: "書籍情報") {
                     VStack(alignment: .leading, spacing: 12) {
+                        EditableRowView(label: "タイトル", text: $draftTitle)
                         EditableRowView(label: "著者", text: $draftAuthor)
                         EditableRowView(label: "出版社", text: $draftPublisher)
                         EditableRowView(label: "出版年月", text: $draftPublishedDate)
@@ -219,7 +220,7 @@ struct BookDetailView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button() {
                     if hasChanges {
-                        showDiscardAlet = true
+                        showDiscardAlert = true
                     } else {
                         dismiss()
                     }
@@ -231,7 +232,10 @@ struct BookDetailView: View {
                 Button("登録") { save() }
             }
         }
-        .alert("変更を破棄しますか？", isPresented: $showDiscardAlet) {
+        .alert("タイトルを入力してください", isPresented: $showNotTitleAlert) {
+            Button("閉じる", role: .cancel) {}
+        }
+        .alert("変更を破棄しますか？", isPresented: $showDiscardAlert) {
             Button("破棄する", role: .destructive) { dismiss() }
             Button("編集を続ける", role: .cancel) {}
         } message: {
@@ -260,23 +264,30 @@ struct BookDetailView: View {
     
     // 完了：下書きをbookに描き戻して保存する
     private func save() {
-        book.memo = draftMemo.isEmpty ? nil : draftMemo
-        book.author = draftAuthor
-        book.rating = draftRating
-        book.finishedDate = finishedDateToSave
-        book.status = draftstatus
-        book.pageCount = Int(draftPageCount)
-        book.genre = draftGenreToSave
-        book.publisher = draftPublisherToSave
-        book.publishedDate = draftPublishedDateToSave
-        book.updatedAt = .now // 更新日
         
-        do {
-            try modelContext.save()
-            dismiss()
-        } catch {
-            showSaveError = true
+        if draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            showNotTitleAlert = true // タイトル入力して欲しいというアラートを出す
+        } else {
+            book.memo = draftMemo.isEmpty ? nil : draftMemo
+            book.title = draftTitle
+            book.author = draftAuthor
+            book.rating = draftRating
+            book.finishedDate = finishedDateToSave
+            book.status = draftstatus
+            book.pageCount = Int(draftPageCount)
+            book.genre = draftGenreToSave
+            book.publisher = draftPublisherToSave
+            book.publishedDate = draftPublishedDateToSave
+            book.updatedAt = .now // 更新日
+            
+            do {
+                try modelContext.save()
+                dismiss()
+            } catch {
+                showSaveError = true
+            }
         }
+        
     }
 }
 

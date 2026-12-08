@@ -281,6 +281,7 @@ struct BookDetailView: View {
             .padding()
         }
         .background(Color(.appBackground))
+        .scrollDismissesKeyboard(.immediately)
         .navigationTitle("本詳細")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)

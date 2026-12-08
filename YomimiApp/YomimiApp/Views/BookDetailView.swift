@@ -50,28 +50,28 @@ private struct DetailSection<Content: View>: View {
     }
 }
 
-// 書籍情報のカラム名 + BookRecordから取得した情報を載せる
-private struct DetailRow: View {
-    
-    let label: String
-    let value: String?
-    
-    private var displayValue: String {
-        guard let value, !value.isEmpty else { return "ー" } // nilまたは空文字のとき"ー"
-        return value
-    }
-    
-    var body: some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(Color(.textSecondary))
-                .frame(width: 70, alignment: .leading)
-            Text(displayValue)
-                .font(.body)
-        }
-    }
-}
+//// 書籍情報のカラム名 + BookRecordから取得した情報を載せる
+//private struct DetailRow: View {
+//    
+//    let label: String
+//    let value: String?
+//    
+//    private var displayValue: String {
+//        guard let value, !value.isEmpty else { return "ー" } // nilまたは空文字のとき"ー"
+//        return value
+//    }
+//    
+//    var body: some View {
+//        HStack(alignment: .top) {
+//            Text(label)
+//                .font(.caption)
+//                .foregroundStyle(Color(.textSecondary))
+//                .frame(width: 70, alignment: .leading)
+//            Text(displayValue)
+//                .font(.body)
+//        }
+//    }
+//}
 
 //// 読書記録 +BookRecordから取得した情報を載せる
 //private struct DetailRowView<Content: View>: View {
@@ -252,10 +252,10 @@ struct BookDetailView: View {
                 // 書籍情報
                 DetailSection(title: "書籍情報") {
                     VStack(alignment: .leading, spacing: 12) {
-                        DetailRow(label: "著者", value: book.author)
+                        DetailRowLableView(label: "著者", value: book.author)
 //                        EditableRow(label: "著者", text: $draftAuthor) // へインフォーメーションとして、「〜様や愛称など」といった好きな名前への変更ができる旨を後々記載する
-                        DetailRow(label: "出版社", value: book.publisher)
-                        DetailRow(label: "出版年月", value: book.publishedDate)
+                        DetailRowLableView(label: "出版社", value: book.publisher)
+                        DetailRowLableView(label: "出版年月", value: book.publishedDate)
 //                        DetailRow(label: "ページ数", value: book.pageCount.map { "\($0)ページ" })
 //                        DetailRow(label: "ジャンル", value: book.genre)
                         EditableRowView(label: "ジャンル", text: $draftGenre)

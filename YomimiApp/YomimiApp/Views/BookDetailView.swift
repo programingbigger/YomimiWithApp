@@ -96,26 +96,26 @@ private struct DetailRowView<Content: View>: View {
 }
 
 // 編集できる行（右に✏️マーク）
-//private struct EditableRow: View {
-//    let label: String
-//    @Binding var text: String
-//    var keyboard: UIKeyboardType = .default
-//    
-//    var body: some View {
-//        HStack(alignment:.top) {
-//            Text(label)
-//                .font(.caption)
-//                .foregroundStyle(Color(.textSecondary))
-//                .frame(width: 70, alignment: .leading)
-//            Image(systemName: "pencil")
-//                .font(.caption)
-//                .foregroundStyle(Color(.textTertiary))
-//            TextField("未入力", text: $text)
-//                .font(.body)
-//                .keyboardType(keyboard)
-//        }
-//    }
-//}
+private struct EditableRow: View {
+    let label: String
+    @Binding var text: String
+    var keyboard: UIKeyboardType = .default
+    
+    var body: some View {
+        HStack(alignment:.top) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Color(.textSecondary))
+                .frame(width: 70, alignment: .leading)
+            Image(systemName: "pencil")
+                .font(.caption)
+                .foregroundStyle(Color(.textTertiary))
+            TextField("未入力", text: $text)
+                .font(.body)
+                .keyboardType(keyboard)
+        }
+    }
+}
 
 // 詳細画面（本体）
 struct BookDetailView: View {
@@ -128,10 +128,10 @@ struct BookDetailView: View {
     @State private var draftstatus: ReadStatus
     @State private var draftfinishedDate: Date
     @State private var draftRating: Int?
-//    @State private var draftTitle: String
-//    @State private var draftAuthor: String // 著者の編集は様子を見て判断。運用や色々な人に聞いてみて、著者名をわざわざ変えたくなるのか？で様子見
-//    @State private var draftGenre: String
-//    @State private var draftPageCount: String // 保存時にIntに変換する
+    //    @State private var draftTitle: String
+    //    @State private var draftAuthor: String // 著者の編集は様子を見て判断。運用や色々な人に聞いてみて、著者名をわざわざ変えたくなるのか？で様子見
+    @State private var draftGenre: String
+    @State private var draftPageCount: String
     
     @Environment(\.modelContext) private var modelContext // 保存の窓口
     @Environment(\.dismiss) private var dismiss
@@ -146,10 +146,28 @@ struct BookDetailView: View {
         _draftstatus = State(initialValue: book.status)
         _draftfinishedDate = State(initialValue: book.finishedDate ?? .now)
         _draftRating = State(initialValue: book.rating)
-//        _draftTitle = State(initialValue: book.title)
-//        _draftAuthor = State(initialValue: book.author)
-//        _draftGenre = State(initialValue: book.genre ?? "")
-//        _draftPageCount = State(initialValue: book.pageCount.map(String.init) ?? "")
+        //        _draftTitle = State(initialValue: book.title)
+        //        _draftAuthor = State(initialValue: book.author)
+        _draftGenre = State(initialValue: book.genre ?? "")
+        _draftPageCount = State(initialValue: book.pageCount.map(String.init) ?? "")
+    }
+    
+    // ジャンル
+    private var draftGenreToSave: String? {
+        if draftGenre.isEmpty {
+            nil
+        } else {
+            draftGenre
+        }
+    }
+    
+    // 読了日
+    private var finishedDateToSave: Date? {
+        if draftstatus == .finished {
+            draftfinishedDate
+        } else {
+            nil
+        }
     }
     
     // 編集があったことを検知する
@@ -158,27 +176,10 @@ struct BookDetailView: View {
         || draftstatus != book.status
         || finishedDateToSave != book.finishedDate
         || draftRating != book.rating
-//        || _draftTitle != book.title
-//        || draftAuthor != book.author
-//        || _draftGenre != (book.genre ?? "")
-//        || _draftPageCount != (book.pageCount.map(String.init) ?? "")
-    }
-    
-    // 感想を記載するメモ欄
-    private var memoBinding: Binding<String> {
-        Binding(
-            get: { book.memo ?? ""},
-            set: { book.memo = $0.isEmpty ? nil : $0 }
-        )
-    }
-    
-    // 読了日を確定
-    private var finishedDateToSave: Date? {
-        if draftstatus == .finished {
-            draftfinishedDate
-        } else {
-            nil
-        }
+        //        || draftTitle != book.title
+        //        || draftAuthor != book.author
+        || draftGenreToSave != book.genre
+        || draftPageCount != (book.pageCount.map(String.init) ?? "")
     }
         
     var body: some View {
@@ -255,8 +256,10 @@ struct BookDetailView: View {
 //                        EditableRow(label: "著者", text: $draftAuthor) // へインフォーメーションとして、「〜様や愛称など」といった好きな名前への変更ができる旨を後々記載する
                         DetailRow(label: "出版社", value: book.publisher)
                         DetailRow(label: "出版年月", value: book.publishedDate)
-                        DetailRow(label: "ページ数", value: book.pageCount.map { "\($0)ページ" })
-                        DetailRow(label: "ジャンル", value: book.genre)
+//                        DetailRow(label: "ページ数", value: book.pageCount.map { "\($0)ページ" })
+//                        DetailRow(label: "ジャンル", value: book.genre)
+                        EditableRow(label: "ジャンル", text: $draftGenre)
+                        EditableRow(label: "ページ数", text: $draftPageCount, keyboard: .numberPad)
                     }
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)
@@ -307,15 +310,12 @@ struct BookDetailView: View {
             Button("削除する", role: .destructive) {
                 // 本の削除
                 modelContext.delete(book)
-                
-                // ここに本の削除を正式に確認するコードを作成する。ただし、エラーの文言や表記は注意が必要。エラーが起きてもpassするというのもあるし・・・ここは考える必要がある
-//                do {
-//                    try modelContext.save()
-//                } catch {
-//                    showSaveError = true
-//                }
-                
-                dismiss()
+                do {
+                    try modelContext.save()
+                    dismiss()
+                } catch {
+                    showSaveError = true
+                }
                 
             } // ここに削除処理と画面遷移を記載
             Button("キャンセル", role: .cancel) {}
@@ -334,6 +334,8 @@ struct BookDetailView: View {
         book.rating = draftRating
         book.finishedDate = finishedDateToSave
         book.status = draftstatus
+        book.pageCount = Int(draftPageCount)
+        book.genre = draftGenreToSave
         book.updatedAt = .now // 更新日
         
         do {

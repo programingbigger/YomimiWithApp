@@ -23,32 +23,32 @@ import SwiftUI
 import SwiftData
 
 // 白いカード（小見出し + 中身）
-private struct DetailSection<Content: View>: View {
-    let title: String
-    let content: Content
-    
-    init(title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(.textSecondary))
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
-            content
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.appSurface))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(.appBorder)))
-    }
-}
+//private struct DetailSection<Content: View>: View {
+//    let title: String
+//    let content: Content
+//    
+//    init(title: String, @ViewBuilder content: () -> Content) {
+//        self.title = title
+//        self.content = content()
+//    }
+//    
+//    var body: some View {
+//        VStack(alignment: .leading, spacing: 0) {
+//            Text(title)
+//                .font(.caption)
+//                .fontWeight(.semibold)
+//                .foregroundStyle(Color(.textSecondary))
+//                .padding(.horizontal, 14)
+//                .padding(.top, 10)
+//                .padding(.bottom, 6)
+//            content
+//        }
+//        .frame(maxWidth: .infinity, alignment: .leading)
+//        .background(Color(.appSurface))
+//        .clipShape(RoundedRectangle(cornerRadius: 12))
+//        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(.appBorder)))
+//    }
+//}
 
 //// 書籍情報のカラム名 + BookRecordから取得した情報を載せる
 //private struct DetailRow: View {
@@ -200,7 +200,7 @@ struct BookDetailView: View {
                 StatusBadgeView(status: book.status)
                 
                 // メモ
-                DetailSection(title: "📝 メモ（感想や思ったことを記録しよう！）") {
+                DetailSectionView(title: "📝 メモ（感想や思ったことを記録しよう！）") {
                     TextEditor(text: $draftMemo)
                         .frame(minHeight: 120)
                         .scrollContentBackground(.hidden)
@@ -209,7 +209,7 @@ struct BookDetailView: View {
                 }
                 
                 // 読書記録
-                DetailSection(title: "読書記録") {
+                DetailSectionView(title: "読書記録") {
                     
                     VStack(alignment: .leading, spacing: 12) {
                         // ステータス
@@ -250,7 +250,7 @@ struct BookDetailView: View {
                 }
                 
                 // 書籍情報
-                DetailSection(title: "書籍情報") {
+                DetailSectionView(title: "書籍情報") {
                     VStack(alignment: .leading, spacing: 12) {
                         DetailRowLableView(label: "著者", value: book.author)
 //                        EditableRow(label: "著者", text: $draftAuthor) // へインフォーメーションとして、「〜様や愛称など」といった好きな名前への変更ができる旨を後々記載する

@@ -7,7 +7,7 @@
 
 /*
  # 役割
- 本の情報を確認・入力して、本棚に登録する画面（S-04 登録）
+ 本の情報を確認・入力して、本棚に登録する画面（S-03 登録）
  ・開かれ方（RegistrationMode：スキャン成功 / スキャン失敗 / 手動）に応じてバナーを出し分ける
  ・スキャン成功時は、取得できた情報（BookAPISummary）を入力欄にあらかじめ入れておく
  ・「本棚に登録する」で入力値から BookRecord を作り、BookRegistrationManager に渡す
@@ -36,6 +36,14 @@ private extension RegistrationMode {
         case .scanned: "checkmark.circle.fill"
         case .scanFailed: "exclamationmark.triangle.fill"
         case .manual: "square.and.pencil"
+        }
+    }
+    
+    var bannerTitle: String {
+        switch self {
+        case .scanned:    "本をバーコードから登録"
+        case .scanFailed: "スキャン失敗"
+        case .manual:     "本を手動で登録"
         }
     }
     
@@ -87,15 +95,6 @@ struct BookRegistrationView: View {
     
     
     // BookRecord登録用 計算プロパティ
-    // メモ
-    private var memoToBookRecord: String? {
-        if status != .finished {
-            nil
-        } else {
-            memo
-        }
-    }
-    
     // おすすめ度
     private var ratingToBookRecord: Int? {
         if status != .finished {
@@ -106,7 +105,7 @@ struct BookRegistrationView: View {
     }
     
     // 読了日
-    private var finishedDateToBookRecord :Date? {
+    private var finishedDateToBookRecord: Date? {
         if status != .finished {
             nil
         } else {
@@ -115,7 +114,7 @@ struct BookRegistrationView: View {
     }
     
     // アラートの文
-    private var alertMessage:String {
+    private var alertMessage: String {
         manager.errorMessage ?? "失敗しました"
     }
     
@@ -140,7 +139,6 @@ struct BookRegistrationView: View {
                         }
                         .padding(.horizontal, 16)
                     }
-                    .padding(16)
                     
                     // 表紙・タイトル・ステータス
                     BookCoverView(title: title
@@ -216,8 +214,7 @@ struct BookRegistrationView: View {
                     
                     // 登録ボタン
                     Button {
-                        
-                        // BookRecord 登録処理（タイトルない場合は登録せずにアラート）
+                        // BookRecordへ登録（登録に失敗した場合、アラートフラグとONにする）
                         let book = BookRecord(
                             isbn: mode.summary?.isbn,
                             title: title,
@@ -229,7 +226,7 @@ struct BookRegistrationView: View {
                             status: status,
                             finishedDate: finishedDateToBookRecord,
                             rating: ratingToBookRecord,
-                            memo: memoToBookRecord,
+                            memo: memo.nilIfEmpty,
                             pageCount: Int(pageCountText)
                         )
                         if manager.register(book, in: modelContext) {
@@ -256,7 +253,7 @@ struct BookRegistrationView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 50)
             }
-            .navigationTitle("本を手動で登録")
+            .navigationTitle(mode.bannerTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -277,10 +274,3 @@ struct BookRegistrationView: View {
 #Preview {
     BookRegistrationView(mode: .manual, onRegister: {})
 }
-
-
-//#if DEBUG
-//.onAppear{ // 画面に一回だけ現れるやつ
-//    print("🟠 [BookRegistrationView] 受け取り: success=\(mode.id), title=\(mode.summary?.title ?? "nil")")
-//}
-//    #endif

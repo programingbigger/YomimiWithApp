@@ -3,7 +3,7 @@
 //  YomimiApp
 //
 //  Created by 奈宮史典 on 2026/04/06.
-//　S-04　手動登録
+//　S-03　手動登録
 
 /*
  # 役割
@@ -95,6 +95,15 @@ struct BookRegistrationView: View {
     
     
     // BookRecord登録用 計算プロパティ
+    // メモ
+    private var memoToBookRecord: String? {
+        if status != .finished {
+            nil
+        } else {
+            memo.nilIfEmpty
+        }
+    }
+    
     // おすすめ度
     private var ratingToBookRecord: Int? {
         if status != .finished {
@@ -226,7 +235,7 @@ struct BookRegistrationView: View {
                             status: status,
                             finishedDate: finishedDateToBookRecord,
                             rating: ratingToBookRecord,
-                            memo: memo.nilIfEmpty,
+                            memo: memoToBookRecord,
                             pageCount: Int(pageCountText)
                         )
                         if manager.register(book, in: modelContext) {

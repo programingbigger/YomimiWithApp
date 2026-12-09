@@ -131,13 +131,14 @@ struct BookDetailView: View {
                                     .labelsHidden()
                                     .environment(\.locale, Locale(identifier: "ja_JP"))
                             }
-                            // おすすめ度
-                            DetailRowView(label: "おすすめ度") {
-                                StarRatingView(rating: $draftRating)
-                                    .padding(.horizontal, 10)
-                                    .padding(.bottom, 8)
-                            }
                         }
+                        // おすすめ度
+                        DetailRowView(label: "おすすめ度") {
+                            StarRatingView(rating: $draftRating)
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 8)
+                        }
+                        
                     }
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)

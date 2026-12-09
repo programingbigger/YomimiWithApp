@@ -14,12 +14,21 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             Image("splash_\(imgcnt)")
-                .frame(width: 300, height: 300)
+                .resizable()
         }
         .task {
-            while imgcnt < 7 { // 一旦4枚目で終わる感じにする
-                try? await Task.sleep(for: .milliseconds(500))
-                imgcnt = (imgcnt%6==0 ? 1 : imgcnt+1)
+            while !Task.isCancelled {
+                
+                do {
+                    try await Task.sleep(for: .milliseconds(500))
+                    imgcnt = (imgcnt%6==0 ? 1 : imgcnt+1)
+                } catch {
+                    break
+                }
+                
+                #if DEBUG
+                print("【SplashView】起動中")
+                #endif
             }
         }
     }

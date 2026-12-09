@@ -22,9 +22,21 @@ import SwiftUI
 
 struct RootView: View {
     @AppStorage("isDarkMode") private var isDarkMode = false
+    @State private var isEnddSplashView = false
     
     var body: some View {
-        HomeView()
-            .preferredColorScheme(isDarkMode ? .dark : .light)
+        VStack {
+            if isEnddSplashView {
+                HomeView()
+                    .preferredColorScheme(isDarkMode ? .dark : .light)
+            } else {
+                SplashView()
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(6))
+            isEnddSplashView = true
+        }
+
     }
 }

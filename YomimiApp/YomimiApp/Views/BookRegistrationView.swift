@@ -61,34 +61,68 @@ struct BookRegistrationView: View {
     @State private var author: String
     @State private var publisher: String
     @State private var publishedDate: String
-    @State private var genre: String = "" // ジャンル
-    @State private var pageCountText: String = ""
+    @State private var memo: String
+    @State private var rating: Int?
+    @State private var genre: String // ジャンル
+    @State private var pageCountText: String = "" // ページ数
     @State private var status: ReadStatus = .tsundoku // 初期値は積読
     @State private var finishedDate: Date = .now // 読了日
+    
+    @State private var showErrorAlert = false // 登録時エラーフラグ
     
     // 書籍登録
     let mode: RegistrationMode
     let onRegister: () -> Void // 登録できたことを知らせる
     
     init(mode: RegistrationMode, onRegister: @escaping()->Void) {
-        self.mode = mode
+        self.mode = mode // BookAPISummaryから取得
         _title = State(initialValue:  mode.summary?.title ?? "")
         _author = State(initialValue:  mode.summary?.author ?? "")
         _publisher = State(initialValue:  mode.summary?.publisher ?? "")
         _publishedDate = State(initialValue:  mode.summary?.pubdate ?? "")
+        _genre = State(initialValue: "") // 将来的に取得できる予定なので、一応ここに記載しておく
+        _memo = State(initialValue: "")
         self.onRegister = onRegister
     }
     
     
+    // BookRecord登録用 計算プロパティ
+    // メモ
+    private var memoToBookRecord: String? {
+        if status != .finished {
+            nil
+        } else {
+            memo
+        }
+    }
+    
+    // おすすめ度
+    private var ratingToBookRecord: Int? {
+        if status != .finished {
+            nil
+        } else {
+            rating
+        }
+    }
+    
+    // 読了日
+    private var finishedDateToBookRecord :Date? {
+        if status != .finished {
+            nil
+        } else {
+            finishedDate
+        }
+    }
+    
+    // アラートの文
+    private var alertMessage:String {
+        manager.errorMessage ?? "失敗しました"
+    }
+    
     var body: some View {
         NavigationStack() {
-            
             ScrollView {
-                
-                Divider()
-                
-                
-                VStack {
+                VStack(spacing: 16) {
                     
                     // スキャン結果に応じたバナーを表示
                     ZStack {
@@ -108,121 +142,101 @@ struct BookRegistrationView: View {
                     }
                     .padding(16)
                     
-                    // 本の表紙など
-                    HStack() {
-                        BookCoverView(title: title, thumbnailURL: mode.summary?.coverURL, width: 100, height: 150)
-                        
-                        VStack(alignment: .leading) {
-                            Text("本のタイトル")
-                                .font(.title3)
-                            Text("著者 / 出版社 / 出版日")
-                            Capsule()
-                                .frame(width: 150, height: 20)
-                        }
-                    }
-                    .padding(16)
+                    // 表紙・タイトル・ステータス
+                    BookCoverView(title: title
+                                  , thumbnailURL: mode.summary?.coverURL
+                                  , width: 150
+                                  , height: 225
+                    )
+                    Text(title)
+                        .font(.title2)
+                        .bold()
+                        .multilineTextAlignment(.center)
+                    StatusBadgeView(status: status)
                     
-                    // 必須項目
-                    VStack {
-                        HStack {
-                            Text("必須項目")
-                            Spacer()
-                        }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                                .frame(height: 150)
-                            VStack {
-                                TextField("タイトル", text: $title)
-                                TextField("著者名", text: $author)
-                            }
-                            .padding(16)
-                            .background(
-                                RoundedRectangle(cornerRadius: 20)
-                                    .fill(Color.white)
-                                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-                            )
-                        }
-                    }
-                    .padding(16)
-                    
-                    
-                    // 任意項目
-                    VStack {
-                        HStack {
-                            Text("任意項目")
-                            Spacer()
-                        }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                                .frame(height: 150)
-                            VStack {
-                                TextField("出版社", text: $publisher)
-                                TextField("ジャンル", text: $genre)
-                                TextField("ページ数", text: $pageCountText)
-                                    .keyboardType(.numberPad)
-                                TextField("出版年月", text: $publishedDate)
-//                                Text("感想や気づきを入力")
-//                                Text("オススメ度") // 星 or 小数点第2位くらいまで入力できるような形へ
-                            }
-                            .padding(16)
-                            .background(
-                                RoundedRectangle(cornerRadius: 20)
-                                    .fill(Color.white)
-                                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-                            )
-                        }
-                    }
-                    .padding(16)
-                    
-                    // 読書ステータス
-                    VStack {
-                        HStack {
-                            Text("📖 読書ステータス")
-                            Spacer()
-                        }
-                        VStack(spacing: 12) {
-                            Picker("ステータス", selection: $status) {
-                                ForEach(ReadStatus.allCases, id: \.self) { s in
-                                    Text(s.label).tag(s)
+                    // 読書記録
+                    DetailSectionView(title: "読書記録") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            // ステータス
+                            DetailRowView(label: "ステータス") {
+                                Picker("ステータス", selection: $status) {
+                                    ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
                                 }
+                                .tint(status.color)
+                                .background(status.color.opacity(0.15))
+                                .clipShape(Capsule())
                             }
                             
-                            // 読了の時だけ表示
+                            
                             if status == .finished {
-                                DatePicker("読了日", selection: $finishedDate, displayedComponents: .date)
+                                // 読了日
+                                DetailRowView(label: "読了日") {
+                                    DatePicker("", selection: $finishedDate, displayedComponents: .date)
+                                }
+                                
+                                // おすすめ度
+                                DetailRowView(label: "おすすめ度") {
+                                    StarRatingView(rating: $rating)
+                                        .padding(.horizontal, 10)
+                                        .padding(.bottom, 8)
+                                }
+                                
                             }
                         }
-                        .padding(16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-                        )
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 12)
                     }
-                    .padding(16)
                     
-                    // 本の情報 登録ボタン
+                    // メモ
+                    if status == .finished {
+                        DetailSectionView(title: "📝 メモ（感想や思ったことを記録しよう！）") {
+                            TextEditor(text: $memo)
+                                .frame(minHeight: 120)
+                                .scrollContentBackground(.hidden)
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 8)
+                        }
+                    }
+                    
+                    // 書籍情報
+                    DetailSectionView(title: "書籍情報") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            EditableRowView(label: "タイトル", text: $title)
+                            EditableRowView(label: "著者", text: $author)
+                            EditableRowView(label: "出版社", text: $publisher)
+                            EditableRowView(label: "出版年月", text: $publishedDate)
+                            EditableRowView(label: "ジャンル", text: $genre)
+                            EditableRowView(label: "ページ数", text: $pageCountText, keyboard: .numberPad)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 12)
+                    }
+                    
+                    // 登録ボタン
                     Button {
+                        
+                        // BookRecord 登録処理（タイトルない場合は登録せずにアラート）
                         let book = BookRecord(
                             isbn: mode.summary?.isbn,
                             title: title,
                             author: author,
-                            publisher: publisher.isEmpty ? nil : publisher,
-                            publishedDate: publishedDate.isEmpty ? nil : publishedDate,
-                            genre: genre.isEmpty ? nil : genre,
+                            publisher: publisher.nilIfEmpty,
+                            publishedDate: publishedDate.nilIfEmpty,
+                            genre: genre.nilIfEmpty,
                             thumbnailURL: mode.summary?.coverURL,
                             status: status,
-                            finishedDate: status == .finished ? finishedDate : nil,
+                            finishedDate: finishedDateToBookRecord,
+                            rating: ratingToBookRecord,
+                            memo: memoToBookRecord,
                             pageCount: Int(pageCountText)
                         )
                         if manager.register(book, in: modelContext) {
                             dismiss()
                             onRegister() // 登録完了を通知し現在の画面を閉じる
+                        } else {
+                            showErrorAlert = true
                         }
+                        
                     } label: {
                         Text("📚本棚に登録する")
                             .font(.system(size: 14, weight: .bold))
@@ -232,14 +246,12 @@ struct BookRegistrationView: View {
                             .background(Color("AccentColor"))
                             .cornerRadius(12)
                     }
-                    
-                    // 失敗した時の文言
-                    if let message = manager.errorMessage {
-                        Text(message)
-                            .foregroundStyle(.red)
-                            .padding(.top, 8)
-                    }
                 }
+            }
+            .background(Color(.appBackground))
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: 50)
             }
             .navigationTitle("本を手動で登録")
             .navigationBarTitleDisplayMode(.inline)
@@ -252,40 +264,20 @@ struct BookRegistrationView: View {
                     }
                 }
             }
+            .alert(alertMessage, isPresented: $showErrorAlert) {
+                Button("閉じる", role: .cancel) {}
+            }
         }
-        .frame(maxWidth: .infinity,  maxHeight: .infinity)
-        .background(Color("AppBackground"))
-        
-        #if DEBUG
-        .onAppear{ // 画面に一回だけ現れるやつ
-            print("🟠 [BookRegistrationView] 受け取り: success=\(mode.id), title=\(mode.summary?.title ?? "nil")")
-        }
-        #endif
     }
 }
-
-//private struct RegistratedButton: View {
-//    
-//    
-//    
-//    
-//    var body: some View {
-//        Button {
-//            if manager.register(book, in: modelContext) {
-//                dismiss()
-//            }
-//        } label: {
-//            Text("📚本棚に登録する")
-//                .font(.system(size: 14, weight: .bold))
-//                .foregroundStyle(.white)
-//                .frame(width: 150)
-//                .padding(.vertical, 16)
-//                .background(Color("AccentColor"))
-//                .cornerRadius(12)
-//        }
-//    }
-//}
 
 #Preview {
     BookRegistrationView(mode: .manual, onRegister: {})
 }
+
+
+//#if DEBUG
+//.onAppear{ // 画面に一回だけ現れるやつ
+//    print("🟠 [BookRegistrationView] 受け取り: success=\(mode.id), title=\(mode.summary?.title ?? "nil")")
+//}
+//    #endif

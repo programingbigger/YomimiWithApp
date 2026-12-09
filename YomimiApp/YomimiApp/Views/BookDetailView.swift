@@ -62,15 +62,6 @@ struct BookDetailView: View {
         _draftPageCount = State(initialValue: book.pageCount.map(String.init) ?? "")
     }
     
-    // ジャンル
-    private var draftGenreToSave: String? {
-        if draftGenre.isEmpty {
-            nil
-        } else {
-            draftGenre
-        }
-    }
-    
     // 読了日
     private var finishedDateToSave: Date? {
         if draftstatus == .finished {
@@ -79,25 +70,7 @@ struct BookDetailView: View {
             nil
         }
     }
-    
-    // 出版社
-    private var draftPublisherToSave: String? {
-        if draftPublisher.isEmpty {
-            nil
-        } else {
-            draftPublisher
-        }
-    }
-    
-    // 出版日
-    private var draftPublishedDateToSave: String? {
-        if draftPublishedDate.isEmpty {
-            nil
-        } else {
-            draftPublishedDate
-        }
-    }
-    
+
     // 編集があったことを検知する
     private var hasChanges: Bool {
         draftMemo != (book.memo ?? "")
@@ -106,9 +79,9 @@ struct BookDetailView: View {
         || draftRating != book.rating
         || draftTitle != book.title // 必須項目
         || draftAuthor != book.author
-        || draftPublisherToSave != book.publisher
-        || draftPublishedDateToSave != book.publishedDate
-        || draftGenreToSave != book.genre
+        || draftPublisher.nilIfEmpty != book.publisher
+        || draftPublishedDate.nilIfEmpty != book.publishedDate
+        || draftGenre.nilIfEmpty != book.genre
         || draftPageCount != (book.pageCount.map(String.init) ?? "")
     }
         
@@ -123,11 +96,11 @@ struct BookDetailView: View {
                               , width: 150
                               , height: 225
                 )
-                Text(book.title)
+                Text(draftTitle)
                     .font(.title2)
                     .bold()
                     .multilineTextAlignment(.center)
-                StatusBadgeView(status: book.status)
+                StatusBadgeView(status: draftstatus)
                 
                 // メモ
                 DetailSectionView(title: "📝 メモ（感想や思ったことを記録しよう！）") {
@@ -268,16 +241,16 @@ struct BookDetailView: View {
         if draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             showNotTitleAlert = true // タイトル入力して欲しいというアラートを出す
         } else {
-            book.memo = draftMemo.isEmpty ? nil : draftMemo
+            book.memo = draftMemo.nilIfEmpty
             book.title = draftTitle
             book.author = draftAuthor
             book.rating = draftRating
             book.finishedDate = finishedDateToSave
             book.status = draftstatus
             book.pageCount = Int(draftPageCount)
-            book.genre = draftGenreToSave
-            book.publisher = draftPublisherToSave
-            book.publishedDate = draftPublishedDateToSave
+            book.genre = draftGenre.nilIfEmpty
+            book.publisher = draftPublisher.nilIfEmpty
+            book.publishedDate = draftPublishedDate.nilIfEmpty
             book.updatedAt = .now // 更新日
             
             do {

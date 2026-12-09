@@ -116,31 +116,22 @@ struct BookDetailView: View {
                     
                     VStack(alignment: .leading, spacing: 12) {
                         // ステータス
-                        HStack {
-                            DetailRowView(label: "ステータス") {
-                                Picker("ステータス", selection: $draftstatus) {
-                                    ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
-                                }
-                                .tint(draftstatus.color)
-                                .background(draftstatus.color.opacity(0.15))
-                                .clipShape(Capsule())
+                        DetailRowView(label: "ステータス") {
+                            Picker("ステータス", selection: $draftstatus) {
+                                ForEach(ReadStatus.allCases, id: \.self) {s in Text(s.label).tag(s) }
                             }
+                            .tint(draftstatus.color)
+                            .background(draftstatus.color.opacity(0.15))
+                            .clipShape(Capsule())
                         }
-                        
                         // 読了日
-                        HStack {
-                            Text("読了日")
-                            
-                            // ステータスが読了の時だけ選べるようにして、それ以外は-にする
-                            if draftstatus == .finished {
-                                DatePicker("読了日", selection: $draftfinishedDate, displayedComponents: .date)
-                            } else {
-                                Text("ー")
+                        if draftstatus == .finished {
+                            DetailRowView(label: "読了日") {
+                                DatePicker("", selection: $draftfinishedDate, displayedComponents: .date)
+                                    .labelsHidden()
+                                    .environment(\.locale, Locale(identifier: "ja_JP"))
                             }
-                        }
-                        
-                        // おすすめ度
-                        HStack {
+                            // おすすめ度
                             DetailRowView(label: "おすすめ度") {
                                 StarRatingView(rating: $draftRating)
                                     .padding(.horizontal, 10)

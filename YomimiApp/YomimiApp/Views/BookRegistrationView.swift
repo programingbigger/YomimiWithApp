@@ -172,6 +172,8 @@ struct BookRegistrationView: View {
                                 // 読了日
                                 DetailRowView(label: "読了日") {
                                     DatePicker("", selection: $finishedDate, displayedComponents: .date)
+                                        .labelsHidden()
+                                        .environment(\.locale, Locale(identifier: "ja_JP"))
                                 }
                                 
                                 // おすすめ度
@@ -247,6 +249,7 @@ struct BookRegistrationView: View {
                             .cornerRadius(12)
                     }
                 }
+                .padding()
             }
             .background(Color(.appBackground))
             .scrollDismissesKeyboard(.interactively)

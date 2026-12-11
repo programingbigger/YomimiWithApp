@@ -12,23 +12,29 @@ struct SplashView: View {
     @State private var imgcnt: Int = 1
     
     var body: some View {
-        ZStack {
+        VStack(alignment: .center) {
             Image("splash_\(imgcnt)")
                 .resizable()
+                .scaledToFit()
+            Text("Yomimi")
+                .foregroundStyle(Color(.splashTitle))
+                .font(.custom("Baskerville-BoldItalic", size: 55))
+                .tracking(1.5)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.splash))
         .task {
             while !Task.isCancelled {
-                
                 do {
-                    try await Task.sleep(for: .milliseconds(500))
-                    imgcnt = (imgcnt%6==0 ? 1 : imgcnt+1)
+                    if imgcnt == 6 {
+                        try await Task.sleep(for: .milliseconds(800))
+                    } else {
+                        try await Task.sleep(for: .milliseconds(400))
+                    }
+                    imgcnt = (imgcnt%6==0 ? 6 : imgcnt+1) // 一旦ちょうどで終わるように・・・
                 } catch {
                     break
                 }
-                
-                #if DEBUG
-                print("【SplashView】起動中")
-                #endif
             }
         }
     }

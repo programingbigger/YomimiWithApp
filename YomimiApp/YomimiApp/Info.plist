@@ -4,9 +4,12 @@
 <dict>
 	<key>AppToken</key>
 	<string>$(APP_TOKEN)</string>
-	<key>UIUserInterfaceStyle</key>
-	<string>Automatic</string>
-    <key>ITSAppUsesNonExemptEncryption</key>
-    <false/>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>SplashColor</string>
+		<key>UILaunchScreen</key>
+		<dict/>
+	</dict>
 </dict>
 </plist>

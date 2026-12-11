@@ -31,12 +31,14 @@ struct RootView: View {
                     .preferredColorScheme(isDarkMode ? .dark : .light)
             } else {
                 SplashView()
+                    .transition(.opacity) // 画面が消えるときにふわっときえる
             }
         }
         .task {
-            try? await Task.sleep(for: .seconds(6))
-            isEndSplashView = true
+            try? await Task.sleep(for: .seconds(2.4))
+            withAnimation(.easeInOut(duration: 0.5)) {
+                isEndSplashView = true
+            }
         }
-
     }
 }

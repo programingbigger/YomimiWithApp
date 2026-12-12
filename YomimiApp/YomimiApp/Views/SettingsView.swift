@@ -84,6 +84,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity,  maxHeight: .infinity)
         .background(Color("AppBackground"))
+        .preferredColorScheme(isDarkMode ? .dark : .light)
         .alert("本当に全てのデータを削除しますか？", isPresented: $isShowingDeleteAlert) {
             Button("削除する", role: .destructive) { deleteAllItems() }
             Button("キャンセル", role: .cancel) {}

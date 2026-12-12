@@ -18,14 +18,17 @@
  */
 
 import SwiftUI
+import SwiftData
 
 struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext // 保存の窓口
     @Environment(\.dismiss) private var dismiss
     @AppStorage("isDarkMode") private var isDarkMode = false
+    @Query private var books: [BookRecord]
+    @State private var isShowingDeleteAlert: Bool = false
+    @State private var showSaveError = false // 保存に失敗したとき判定
     
     var body: some View {
-
-        
         NavigationStack {
             
             Divider()
@@ -36,44 +39,36 @@ struct SettingsView: View {
                 VStack {
                     
                     // アプリ設定
-                    VStack {
-                        HStack {
-                            Text("アプリ設定")
-                            Spacer()
-                        }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                                .frame(height: 150)
-                            VStack {
-                                Toggle("ダークモード", isOn: $isDarkMode)
-                                Text("通知設定")
+                    DetailSectionView(title: "スクリーンモード") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            DetailRowView(label: "切り替え") {
+                                Toggle("", isOn: $isDarkMode)
+                                    .labelsHidden()
                             }
                         }
-                    }.padding(16)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 12)
+                    }
+                    .padding(16)
                     
                     // データ
-                    VStack {
-                        HStack {
-                            Text("データ")
-                            Spacer()
-                        }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Color.white)
-                                .shadow(color: .black.opacity(0.08), radius: 8, y:2)
-                                .frame(height: 150)
-                            VStack() {
+                    DetailSectionView(title: "登録データ") {
+                        VStack(alignment: .center) {
+                            Button {
+                                isShowingDeleteAlert = true
+                            } label: {
                                 Text("🗑️すべてのデータを削除")
                                     .foregroundStyle(Color(.red))
                                     .bold()
                             }
                         }
-                    }.padding(16)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 12)
+                    }
+                    .padding(.horizontal, 16)
                 }
             }
-            .navigationTitle("⚙️設定")
+            .navigationTitle("⚙️アプリ設定")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar {
@@ -89,6 +84,26 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity,  maxHeight: .infinity)
         .background(Color("AppBackground"))
+        .alert("本当に全てのデータを削除しますか？", isPresented: $isShowingDeleteAlert) {
+            Button("削除する", role: .destructive) { deleteAllItems() }
+            Button("キャンセル", role: .cancel) {}
+        }message: {
+            Text("削除をすると登録した全ての本データが消滅します。")
+        }
+        .alert("失敗しました", isPresented: $showSaveError) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+    
+    // データ削除処理
+    private func deleteAllItems() {
+        do {
+            try modelContext.delete(model: BookRecord.self)
+            try modelContext.save()
+            dismiss()
+        } catch {
+            showSaveError = true
+        }
     }
 }
 

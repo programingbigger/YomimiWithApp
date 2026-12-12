@@ -18,7 +18,7 @@ struct BusinessCardShareView: View {
     @Query private var books: [BookRecord]
     @State private var cover: UIImage?
     private var selectedBooks: [BookRecord] {
-        SelectedBookIDs.compactMap { id in books.first { $0.id == id}  }
+        SelectedBookIDs.compactMap {id in books.first { $0.id == id}}
     }
     private var sendHashTags: String {
         shareHashTagList.joined(separator: " ") + " " + defaultHashTag

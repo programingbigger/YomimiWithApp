@@ -99,6 +99,10 @@ struct BusinessCardView: View {
             .padding(.bottom, 20) // タブのための余白
             
         }
+        // View切り替え時に当初持っていたIDがあるかどうか？を確認
+        .onAppear {
+            SelectedBookIDs = SelectedBookIDs.filter { id in books.contains {$0.id == id }}
+        }
         .frame(maxWidth: .infinity,  maxHeight: .infinity)
         .background(Color("AppBackground"))
     }

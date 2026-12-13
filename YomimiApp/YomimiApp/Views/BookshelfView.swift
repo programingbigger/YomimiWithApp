@@ -33,7 +33,6 @@ struct BookshelfView: View {
     
     // 本に対するステータスで絞った場合と「すべて」の場合の分岐
     private var filteredBooks: [BookRecord] {
-
         if let status = selectedStatus {
             return books.filter { $0.status == status }
         } else {

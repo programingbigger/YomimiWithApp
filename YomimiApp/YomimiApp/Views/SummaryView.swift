@@ -6,21 +6,52 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct SummaryView: View {
+    
+    @Query private var books: [BookRecord]
+    
+    // 著者でグループ化
+    private var groupedAuthorBooks: Dictionary<String, [BookRecord]> {
+        Dictionary(grouping: books.filter{!$0.author.isEmpty}, by: {$0.author})
+    }
+    
+    // 冊数順で降順に並べ替え、先頭5つを表示
+    // 同率の場合は、著者で昇順
+    private var sortedAuthorBooks: PrefixSequence<[Dictionary<String, Int>.Element]> {
+        groupedAuthorBooks.mapValues{ $0.count }
+            .sorted(by: { first, second in
+                if first.value != second.value { first.value > second.value }
+                else {  first.key < second.key }
+            })
+            .prefix(5)
+    }
+    
     var body: some View {
         NavigationStack {
-            List {
+            ScrollView {
                 Section {
                     Text("あなたの読書をふりかえるレポートを準備中です。\nこんな内容を載せる予定です。")
                 }
                 
-                Section("📚 本の数") {
-                    Text("登録した本と、読了・読中・積読・読みたい本の冊数")
+                DetailSectionView(title: "📚 本の数") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        DetailRowView(label: "登録した本") { Text("\(books.count)冊") }
+                        ForEach(ReadStatus.allCases, id: \.self) { status in
+                            DetailRowView(label: "\(status.label)の本") { Text("\(books.filter{$0.status == status}.count)冊") }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
                 }
+                .padding(16)
                 
-                Section("✍️ よく読む著者 TOP5") {
+                Section("✍️ よく登録する著者 TOP5") {
                     Text("登録した本が多い著者を、上から5人")
+//                    List(sortedAuthorBooks) { author, count in
+//                        Text("\(author)： \(count)")
+//                    }
                 }
                 
                 Section("🗓️ 月ごとの読了") {
@@ -33,8 +64,18 @@ struct SummaryView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .frame(maxWidth: .infinity,  maxHeight: .infinity)
+            .background(Color(.appBackground))
             .navigationTitle("📊レポート")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear{
+                #if DEBUG
+                print("\(groupedAuthorBooks)")
+                print("===============")
+                print("\(groupedAuthorBooks.mapValues{$0.count})")
+                print("\(sortedAuthorBooks)")
+                #endif
+            }
         }
     }
 }

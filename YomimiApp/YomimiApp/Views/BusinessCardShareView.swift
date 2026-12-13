@@ -100,7 +100,7 @@ struct BusinessCardShareView: View {
         }
         .padding(.bottom, 20) // 本タブのための余白
         .frame(maxWidth: .infinity,  maxHeight: .infinity)
-        .background(Color("AppBackground"))
+        .background(Color(.appBackground))
         // 非同期処理で名刺画像を取得
         .task {
             let urllist: [String?] = selectedBooks.map{ $0.thumbnailURL }

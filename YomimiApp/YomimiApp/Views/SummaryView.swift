@@ -19,13 +19,15 @@ struct SummaryView: View {
     
     // 冊数順で降順に並べ替え、先頭5つを表示
     // 同率の場合は、著者で昇順
-    private var sortedAuthorBooks: PrefixSequence<[Dictionary<String, Int>.Element]> {
-        groupedAuthorBooks.mapValues{ $0.count }
-            .sorted(by: { first, second in
-                if first.value != second.value { first.value > second.value }
-                else {  first.key < second.key }
-            })
-            .prefix(5)
+    private var sortedAuthorBooks: [Dictionary<String, Int>.Element] {
+        Array(
+            groupedAuthorBooks.mapValues{ $0.count }
+                .sorted(by: { first, second in
+                    if first.value != second.value { first.value > second.value }
+                    else {  first.key < second.key }
+                })
+                .prefix(5)
+        )
     }
     
     var body: some View {
@@ -47,12 +49,18 @@ struct SummaryView: View {
                 }
                 .padding(16)
                 
-                Section("✍️ よく登録する著者 TOP5") {
-                    Text("登録した本が多い著者を、上から5人")
-//                    List(sortedAuthorBooks) { author, count in
-//                        Text("\(author)： \(count)")
-//                    }
+                DetailSectionView(title: "✍️ よく登録する著者 TOP5") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(sortedAuthorBooks, id: \.key) { item in
+                            DetailRowView(label: "\(item.key)") {
+                                Text("\(item.value)")
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
                 }
+                .padding(16)
                 
                 Section("🗓️ 月ごとの読了") {
                     Text("毎月、何冊読み終えたか")

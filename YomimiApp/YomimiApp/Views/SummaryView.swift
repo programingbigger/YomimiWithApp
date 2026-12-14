@@ -39,6 +39,9 @@ struct SummaryView: View {
                 
                 DetailSectionView(title: "📚 本の数") {
                     VStack(alignment: .leading, spacing: 12) {
+                        
+                        // ここにbookがない場合は、まだ登録されている本がないことを伝える文章が表示されるように改修する
+                        
                         DetailRowView(label: "登録した本") { Text("\(books.count)冊") }
                         ForEach(ReadStatus.allCases, id: \.self) { status in
                             DetailRowView(label: "\(status.label)の本") { Text("\(books.filter{$0.status == status}.count)冊") }
@@ -50,10 +53,14 @@ struct SummaryView: View {
                 .padding(16)
                 
                 DetailSectionView(title: "✍️ よく登録する著者 TOP5") {
+                    
+                    // ここにbookがない場合は、まだ登録されている本がないことを伝える文章が表示されるように改修する。ここはbookのBookRecordが5冊満たなくても、途中経過だけでも表示されるようにする
+                    // あとはデータのクレンジング。つまりは著者名のクレンジングが必要
+                    
                     VStack(alignment: .leading, spacing: 12) {
-                        ForEach(sortedAuthorBooks, id: \.key) { item in
-                            DetailRowView(label: "\(item.key)") {
-                                Text("\(item.value)")
+                        ForEach(sortedAuthorBooks.enumerated(), id: \.element.key) { index, item in
+                            DetailRowView(label: "\(index+1) 位") {
+                                Text("\(item.key)　\(item.value) 冊")
                             }
                         }
                     }
@@ -76,14 +83,10 @@ struct SummaryView: View {
             .background(Color(.appBackground))
             .navigationTitle("📊レポート")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear{
-                #if DEBUG
-                print("\(groupedAuthorBooks)")
-                print("===============")
-                print("\(groupedAuthorBooks.mapValues{$0.count})")
-                print("\(sortedAuthorBooks)")
-                #endif
-            }
+//            .onAppear{
+//                #if DEBUG
+//                #endif
+//            }
         }
     }
 }
